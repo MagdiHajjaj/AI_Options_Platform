@@ -2,40 +2,132 @@ import { api, type Chain } from "../api";
 import { escapeHtml as esc, money } from "../chart";
 import { $ } from "../ui";
 
-export function initMarket() {
-  let marketGeneration = 0;
-  $("#market-form").addEventListener("input", () => {
-    marketGeneration++;
-    $("#market-result").innerHTML =
-      '<p class="empty">Inputs changed. Load the chain to refresh results.</p>';
+type Quote = Chain["quotes"][number];
+const displayDate = (value: string) =>
+  new Date(`${value}T12:00:00Z`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
   });
-  $<HTMLSelectElement>("#market-form select[name=provider]").addEventListener(
-    "change",
-    (e) => {
-      $<HTMLInputElement>("#market-form input[name=symbol]").value =
-        (e.target as HTMLSelectElement).value === "alpaca" ? "AAPL" : "DEMO";
-      $<HTMLInputElement>("#market-form input[name=expiration]").value = "";
-    },
-  );
-  $("#market-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const id = ++marketGeneration;
-    const data = new FormData($<HTMLFormElement>("#market-form"));
-    $("#market-result").innerHTML = '<p role="status">Loading quotes…</p>';
+const price = (value: number | null | undefined) =>
+  value == null ? "—" : money(value);
+
+export function initMarket() {
+  let generation = 0;
+  let symbol = "";
+  let provider = "alpaca";
+  const form = $<HTMLFormElement>("#market-form");
+  const input = $<HTMLInputElement>("#market-form input[name=symbol]");
+  const result = $("#market-result");
+  const controls = $("#market-controls");
+  const expiry = $<HTMLSelectElement>("#market-expiration");
+
+  function fail(error: unknown) {
+    result.innerHTML = `<div class="chain-empty"><h2>Unable to load options</h2><p class="error" role="alert">${esc(error instanceof Error ? error.message : String(error))}</p><button id="retry-chain">Try again</button></div>`;
+    $("#retry-chain").addEventListener("click", () => form.requestSubmit());
+  }
+
+  function render(chain: Chain) {
+    const strikes = new Map<number, { call?: Quote; put?: Quote }>();
+    for (const quote of chain.quotes) {
+      const pair = strikes.get(quote.contract.strike) ?? {};
+      pair[quote.contract.option_type] = quote;
+      strikes.set(quote.contract.strike, pair);
+    }
+    const cell = (quote: Quote | undefined, side: string, strike: number) => {
+      if (!quote)
+        return '<td>—</td><td>—</td><td class="secondary-column">—</td><td class="secondary-column">—</td>';
+      const index = chain.quotes.indexOf(quote);
+      return `<td><button class="quote-button" data-quote="${index}" aria-label="${side} ${strike} details">${price(quote.bid)}</button></td><td>${price(quote.ask)}</td><td class="secondary-column">${quote.volume?.toLocaleString() ?? "—"}</td><td class="secondary-column">${quote.open_interest?.toLocaleString() ?? "—"}</td>`;
+    };
+    $("#chain-heading").innerHTML =
+      `<h2>${esc(chain.symbol)} <span>${chain.quotes.length} contracts</span></h2><p class="small muted">${chain.is_sample ? "Synthetic sample" : "Alpaca indicative"} · ${displayDate(expiry.value)}</p>`;
+    result.innerHTML = `<div class="chain-table-wrap"><table class="chain-table"><caption class="sr-only">Options chain for ${esc(chain.symbol)}</caption><thead><tr class="side-head"><th colspan="4" scope="colgroup">Calls</th><th class="strike-column" rowspan="2" scope="col">Strike</th><th colspan="4" scope="colgroup">Puts</th></tr><tr><th scope="col">Bid</th><th scope="col">Ask</th><th scope="col" class="secondary-column">Volume</th><th scope="col" class="secondary-column">Open int.</th><th scope="col">Bid</th><th scope="col">Ask</th><th scope="col" class="secondary-column">Volume</th><th scope="col" class="secondary-column">Open int.</th></tr></thead><tbody>${[
+      ...strikes.entries(),
+    ]
+      .sort(([a], [b]) => a - b)
+      .map(
+        ([strike, pair]) =>
+          `<tr>${cell(pair.call, "Call", strike)}<th scope="row" class="strike-column">${price(strike)}</th>${cell(pair.put, "Put", strike)}</tr>`,
+      )
+      .join(
+        "",
+      )}</tbody></table></div><p class="small muted chain-hint">Select a bid to inspect the contract. “—” means no value was supplied.</p><div id="contract-detail" hidden></div><details class="feed-details"><summary>Quote timing & data quality</summary><p>Latest quote: ${esc(chain.as_of ?? "Not supplied")}</p><p>${chain.quotes.filter((q) => q.is_stale).length} of ${chain.quotes.length} contracts have stale or missing quote timestamps.</p>${(chain.warnings ?? []).map((w) => `<p>${esc(w)}</p>`).join("")}</details>`;
+    result
+      .querySelectorAll<HTMLButtonElement>("[data-quote]")
+      .forEach((button) =>
+        button.addEventListener("click", () => {
+          const q = chain.quotes[Number(button.dataset.quote)];
+          const detail = $("#contract-detail");
+          detail.hidden = false;
+          detail.innerHTML = `<div class="panel-heading"><h3>${esc(chain.symbol)} ${price(q.contract.strike)} ${esc(q.contract.option_type)} · ${displayDate(q.contract.expiration)}</h3><button id="close-contract" aria-label="Close contract details">Close</button></div><p class="small">${esc(q.contract_symbol ?? "Synthetic contract")} · ${esc(q.contract.exercise_style)} · ${q.contract.multiplier} shares</p><dl class="quote-details"><div><dt>Bid / Ask</dt><dd>${price(q.bid)} / ${price(q.ask)}</dd></div><div><dt>Last trade</dt><dd>${price(q.last)}</dd></div><div><dt>Quote time</dt><dd>${esc(q.quoted_at ?? "Not supplied")}</dd></div><div><dt>Volume observation</dt><dd>${esc(q.volume_as_of ?? "Not supplied")}</dd></div><div><dt>Open interest date</dt><dd>${esc(q.open_interest_date ?? "Not supplied")}</dd></div></dl><p class="small muted">${(q.quality_flags ?? []).map((f) => esc(f.replaceAll("_", " "))).join(" · ") || "No quality flags"}</p>`;
+          $("#close-contract").addEventListener("click", () => {
+            detail.hidden = true;
+            button.focus();
+          });
+          detail.scrollIntoView({ block: "nearest" });
+          $("#close-contract").focus();
+        }),
+      );
+  }
+
+  async function load(id: number) {
+    result.innerHTML =
+      '<p class="chain-loading" role="status">Loading contracts…</p>';
     try {
       const chain = await api<Chain>(
-        `/options/chains/${encodeURIComponent(String(data.get("symbol")))}?provider=${data.get("provider")}${data.get("expiration") ? `&expiration=${data.get("expiration")}` : ""}`,
+        `/options/chains/${encodeURIComponent(symbol)}?provider=${provider}&expiration=${expiry.value}`,
       );
-      if (id !== marketGeneration) return;
-      $("#market-result").innerHTML =
-        `<div class="data-banner"><strong>${chain.feed === "indicative" ? "ALPACA INDICATIVE · NOT LIVE OPRA" : "SYNTHETIC SAMPLE"}</strong><span>${esc(chain.symbol)} · ${esc(chain.source)} · ${chain.quotes.length} quotes</span></div><p class="small muted">Latest quote: ${esc(chain.as_of ?? "Not supplied")} · Evaluated: ${esc(chain.evaluated_at)}</p>
-        ${chain.expiration_from ? `<p class="small muted">Expiration scope: ${esc(chain.expiration_from)} to ${esc(chain.expiration_to)} · Retrieved: ${esc(chain.retrieved_at)}</p>` : ""}
-      ${(chain.warnings ?? []).map((w) => `<p class="small muted">${esc(w)}</p>`).join("")}
-      <div class="table-wrap"><table><caption>Options chain</caption><thead><tr><th>Expiry</th><th>Type</th><th>Strike</th><th>Bid</th><th>Ask</th><th>Volume / bar time</th><th>Open interest / date</th><th>Quote time</th><th>Quality</th></tr></thead><tbody>${chain.quotes.map((q) => `<tr><td>${esc(q.contract.expiration)}</td><td>${esc(q.contract.option_type)}</td><td>${money(q.contract.strike)}</td><td>${q.bid == null ? "—" : money(q.bid)}</td><td>${q.ask == null ? "—" : money(q.ask)}</td><td>${q.volume ?? "—"}<br><span class="small muted">${esc(q.volume_as_of ?? "")}</span></td><td>${q.open_interest ?? "—"}<br><span class="small muted">${esc(q.open_interest_date ?? "")}</span></td><td class="small">${esc(q.quoted_at ?? "Not supplied")}</td><td class="small">${(q.quality_flags ?? []).length ? (q.quality_flags ?? []).map((f) => `<span class="flag">${esc(f.replaceAll("_", " "))}</span>`).join(" ") : "No flags"}</td></tr>`).join("")}</tbody></table></div>`;
+      if (id === generation) render(chain);
     } catch (error) {
-      if (id === marketGeneration)
-        $("#market-result").innerHTML =
-          `<p class="error" role="alert">${esc(error instanceof Error ? error.message : error)}</p>`;
+      if (id === generation) fail(error);
     }
+  }
+
+  input.addEventListener("input", () => {
+    generation++;
+    controls.hidden = true;
+    result.innerHTML =
+      '<p class="chain-loading">Press Find options to load this symbol.</p>';
+  });
+  expiry.addEventListener("change", () => {
+    void load(++generation);
+  });
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const id = ++generation;
+    symbol = input.value.trim().toUpperCase();
+    input.value = symbol;
+    provider = symbol === "DEMO" ? "fixture" : "alpaca";
+    controls.hidden = true;
+    result.innerHTML =
+      '<p class="chain-loading" role="status">Finding available expirations…</p>';
+    try {
+      if (!/^[A-Z0-9.^-]{1,16}$/.test(symbol))
+        throw new Error("Enter a valid stock or ETF symbol, such as AAPL.");
+      const dates = await api<string[]>(
+        `/options/expirations/${encodeURIComponent(symbol)}?provider=${provider}`,
+      );
+      if (id !== generation) return;
+      if (!dates.length)
+        throw new Error("No supported options found for this symbol.");
+      expiry.innerHTML = dates
+        .map(
+          (date) =>
+            `<option value="${esc(date)}">${displayDate(date)}</option>`,
+        )
+        .join("");
+      $("#chain-heading").textContent =
+        `${symbol} · ${dates.length} expirations`;
+      controls.hidden = false;
+      await load(id);
+    } catch (error) {
+      if (id === generation) fail(error);
+    }
+  });
+  $("#try-demo").addEventListener("click", () => {
+    input.value = "DEMO";
+    form.requestSubmit();
   });
 }

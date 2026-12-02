@@ -6,6 +6,9 @@ test("all nine strategies calculate and comparison snapshots retain inputs", asy
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
+  await page
+    .getByRole("button", { name: "Strategy workspace", exact: true })
+    .click();
   await expect(page.locator("#calculation-status")).toHaveText("Calculated");
   await expect(page.locator("#metrics")).toContainText("$200.00");
   await expect(page.locator("#metrics")).toContainText("$300.00");
@@ -44,6 +47,9 @@ test("scenario controls, invalid collateral, and chart accessibility", async ({
   page,
 }) => {
   await page.goto("/");
+  await page
+    .getByRole("button", { name: "Strategy workspace", exact: true })
+    .click();
   await expect(page.locator("#calculation-status")).toHaveText("Calculated");
   await page.getByLabel("Days elapsed", { exact: true }).fill("45");
   await expect(page.locator("#scenario-summary")).toContainText("0 days");
@@ -64,6 +70,9 @@ test("scenario controls, invalid collateral, and chart accessibility", async ({
 
 test("pricing, Greeks and IV work through the UI", async ({ page }) => {
   await page.goto("/");
+  await page
+    .getByRole("button", { name: "Strategy workspace", exact: true })
+    .click();
   await page.getByRole("button", { name: "Pricing lab", exact: true }).click();
   await page.getByRole("button", { name: "Calculate price & Greeks" }).click();
   await expect(page.locator("#pricing-result")).toContainText("$10.45");
@@ -79,28 +88,41 @@ test("pricing, Greeks and IV work through the UI", async ({ page }) => {
   await expect(page.locator("#pricing-result")).toContainText("$6.09");
 });
 
-test("market data shows sample flags, filters and errors", async ({ page }) => {
+test("symbol search discovers expirations and pairs calls with puts", async ({
+  page,
+}) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Market data", exact: true }).click();
-  await page.getByRole("button", { name: "Load chain" }).click();
-  await expect(page.locator("#market-result tbody tr")).toHaveCount(12);
-  await expect(page.locator("#market-result")).toContainText(
-    "SYNTHETIC SAMPLE",
+  await expect(page.locator("#market-expiration")).toBeHidden();
+  await page.getByRole("button", { name: "Explore sample chain" }).click();
+  await expect(page.locator("#market-result tbody tr")).toHaveCount(3);
+  await expect(page.locator("#chain-heading")).toContainText(
+    "Synthetic sample",
   );
-  await expect(page.locator("#market-result")).toContainText("missing bid");
-  await page.getByLabel("Expiration (optional)").fill("2027-01-15");
-  await page.getByRole("button", { name: "Load chain" }).click();
-  await expect(page.locator("#market-result tbody tr")).toHaveCount(6);
-  await page.locator("#market-form input[name=symbol]").fill("UNKNOWN");
-  await page.getByRole("button", { name: "Load chain" }).click();
-  await expect(page.locator("#market-result")).toContainText(
-    "Symbol not found",
+  await expect(page.locator("#market-expiration option")).toHaveCount(2);
+  await page.locator("#market-expiration").selectOption("2027-02-19");
+  await expect(page.locator("#chain-heading")).toContainText("Feb 19, 2027");
+  await page.locator(".quote-button").first().click();
+  await expect(page.locator("#contract-detail")).toContainText("Quote time");
+  await page.getByRole("button", { name: "Close contract details" }).click();
+  await expect(page.locator("#contract-detail")).toBeHidden();
+  await page.route("**/options/expirations/UNKNOWN?provider=alpaca", (route) =>
+    route.fulfill({
+      status: 404,
+      json: { detail: "No supported options found for this symbol." },
+    }),
   );
+  await page.getByLabel("Stock or ETF symbol").fill("UNKNOWN");
+  await page.getByRole("button", { name: "Find options" }).click();
+  await expect(page.getByRole("alert")).toContainText("No supported options");
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
 });
 
 test("desktop and mobile layouts stay within viewport", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1050 });
   await page.goto("/");
+  await page
+    .getByRole("button", { name: "Strategy workspace", exact: true })
+    .click();
   await expect(page.locator("#calculation-status")).toHaveText("Calculated");
   await page.screenshot({
     path: "test-results/dashboard-desktop.png",
@@ -127,6 +149,9 @@ test("desktop and mobile layouts stay within viewport", async ({ page }) => {
 test("API outage has a recovery path", async ({ page }) => {
   await page.route("**/api/v1/strategies/templates", (route) => route.abort());
   await page.goto("/");
+  await page
+    .getByRole("button", { name: "Strategy workspace", exact: true })
+    .click();
   await expect(page.locator("#startup-error")).toContainText(
     "Cannot reach the API",
   );
@@ -135,49 +160,80 @@ test("API outage has a recovery path", async ({ page }) => {
   await expect(page.locator("#calculation-status")).toHaveText("Calculated");
 });
 
-test("Alpaca source is explicit and never labeled as live exchange data", async ({
+test("Alpaca is the default and listed dates drive quote requests", async ({
   page,
 }) => {
-  await page.goto("/");
   const sample = await (
     await page.request.get("/api/v1/options/chains/DEMO")
   ).json();
+  await page.route("**/options/expirations/AAPL?provider=alpaca", (route) =>
+    route.fulfill({ json: ["2027-01-15", "2028-01-21"] }),
+  );
   await page.route(
-    "**/api/v1/options/chains/AAPL?provider=alpaca",
-    async (route) => {
-      await route.fulfill({
+    "**/options/chains/AAPL?provider=alpaca&expiration=*",
+    (route) =>
+      route.fulfill({
         json: {
           ...sample,
           symbol: "AAPL",
           source: "alpaca_indicative",
           feed: "indicative",
           is_sample: false,
-          expiration_from: "2026-12-02",
-          expiration_to: "2027-01-16",
-          retrieved_at: "2026-12-02T16:00:00Z",
-          warnings: ["Indicative quotes, not live OPRA exchange quotes."],
+          quotes: sample.quotes.filter(
+            (q: { contract: { expiration: string } }) =>
+              q.contract.expiration === "2027-01-15",
+          ),
         },
-      });
+      }),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "Find options" }).click();
+  await expect(page.locator("#chain-heading")).toContainText(
+    "Alpaca indicative",
+  );
+  await expect(page.locator("#market-expiration")).toHaveValue("2027-01-15");
+  await expect(page.locator("#market-expiration option")).toHaveCount(2);
+  await expect(page.locator("#market-result tbody tr")).toHaveCount(3);
+  const request = page.waitForRequest(
+    "**/options/chains/AAPL?provider=alpaca&expiration=2028-01-21",
+  );
+  await page.locator("#market-expiration").selectOption("2028-01-21");
+  await request;
+  await expect(page.locator(".market-search")).toContainText("not live OPRA");
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  }
+});
+
+test("older symbol responses cannot replace an edited search", async ({
+  page,
+}) => {
+  let release!: () => void;
+  const wait = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    "**/options/expirations/AAPL?provider=alpaca",
+    async (route) => {
+      await wait;
+      await route.fulfill({ json: ["2027-01-15"] });
     },
   );
-  await page.getByRole("button", { name: "Market data", exact: true }).click();
-  await page.getByLabel("Data source").selectOption("alpaca");
-  await expect(page.locator("#market-form input[name=symbol]")).toHaveValue(
-    "AAPL",
+  await page.goto("/");
+  const requested = page.waitForRequest(
+    "**/options/expirations/AAPL?provider=alpaca",
   );
-  await page.getByRole("button", { name: "Load chain" }).click();
+  await page.getByRole("button", { name: "Find options" }).click();
+  await requested;
+  await page.getByLabel("Stock or ETF symbol").fill("MSFT");
+  release();
   await expect(page.locator("#market-result")).toContainText(
-    "ALPACA INDICATIVE · NOT LIVE OPRA",
+    "Press Find options",
   );
-  await expect(page.locator("#market-result")).toContainText(
-    "Expiration scope: 2026-12-02 to 2027-01-16",
-  );
-  await expect(page.locator("#market-result tbody tr")).toHaveCount(12);
-  await page.getByLabel("Data source").selectOption("fixture");
-  await expect(page.locator("#market-form input[name=symbol]")).toHaveValue(
-    "DEMO",
-  );
-  await expect(page.locator("#market-result")).not.toContainText(
-    "ALPACA INDICATIVE",
-  );
+  await expect(page.locator("#market-controls")).toBeHidden();
 });

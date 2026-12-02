@@ -18,12 +18,12 @@ let timer: ReturnType<typeof setTimeout>;
 let comparisons: { label: string; snapshot: Snapshot }[] = [];
 
 $("#app").innerHTML = `
-  <header class="topbar"><a class="brand" href="#workspace" aria-label="Options Lab home"><span class="brand-icon">∿</span> OPTIONS<span>LAB</span></a>
-    <nav aria-label="Main navigation"><button class="nav-button active" data-tab="workspace">Strategy workspace</button><button class="nav-button" data-tab="pricing">Pricing lab</button><button class="nav-button" data-tab="market">Market data</button></nav>
+  <header class="topbar"><a class="skip-link" href="#content">Skip to content</a><a class="brand" href="/" aria-label="Options Lab home"><span class="brand-icon">∿</span> Options<span>Lab</span></a>
+    <nav aria-label="Main navigation"><button class="nav-button" data-tab="workspace">Strategy workspace</button><button class="nav-button" data-tab="pricing">Pricing lab</button><button class="nav-button active" data-tab="market" aria-current="page">Options chain</button></nav>
     <span class="badge">Research mode</span></header>
-  <main>
-    <section id="workspace" class="tab-panel">
-      <div class="page-heading"><div><p class="eyebrow">BUILD · TEST · UNDERSTAND</p><h1>Know the shape of your trade.</h1><p class="subtitle">Build an options strategy. Explore the outcomes before taking a position.</p></div><span class="sample-label">Synthetic DEMO data</span></div>
+  <main id="content">
+    <section id="workspace" class="tab-panel" hidden>
+      <div class="page-heading"><div><p class="eyebrow">BUILD · TEST · UNDERSTAND</p><h1>Strategy workspace</h1><p class="subtitle">Build a position and compare potential outcomes.</p></div><span class="sample-label">Synthetic DEMO data</span></div>
       <div id="startup-error" class="error" role="alert" hidden></div>
       <div class="workspace-grid">
         <aside class="panel builder"><div class="panel-heading"><h2>Strategy builder</h2><span class="muted">9 strategies</span></div>
@@ -56,7 +56,7 @@ $("#app").innerHTML = `
       </div>
     </section>
     <section id="pricing" class="tab-panel" hidden>
-      <div class="page-heading"><div><p class="eyebrow">THE CALCULATION ENGINE</p><h1>Price the contract. See the sensitivities.</h1><p class="subtitle">European Black–Scholes and American early-exercise pricing, in one place.</p></div></div>
+      <div class="page-heading"><div><h1>Pricing lab</h1><p class="subtitle">European Black–Scholes and American early-exercise pricing, in one place.</p></div></div>
       <div class="lab-grid"><section class="panel"><h2>Contract & assumptions</h2><form id="pricing-form" class="form-grid">
         <label>Exercise style<select name="style"><option value="european">European</option><option value="american">American</option></select></label>
         <label>Option type<select name="type"><option value="call">Call</option><option value="put">Put</option></select></label>
@@ -73,9 +73,12 @@ $("#app").innerHTML = `
         <button class="primary" type="submit">Calculate price & Greeks</button><button id="solve-iv" type="button">Solve implied volatility</button>
       </form></section><section class="panel"><h2>Model results</h2><div id="pricing-result" aria-live="polite"><p class="empty">Enter assumptions and calculate a model value.</p></div><div id="iv-result" aria-live="polite"></div></section></div>
     </section>
-    <section id="market" class="tab-panel" hidden>
-      <div class="page-heading"><div><p class="eyebrow">DATA EXPLORER</p><h1>Every quote has a story.</h1><p class="subtitle">Inspect source timestamps and quality flags before using a price.</p></div></div>
-      <section class="panel"><form id="market-form" class="market-form"><label>Data source<select name="provider"><option value="fixture">Synthetic sample</option><option value="alpaca">Alpaca indicative</option></select></label><label>Symbol<input name="symbol" value="DEMO" maxlength="16" required></label><label>Expiration (optional)<input name="expiration" type="date"></label><button class="primary" type="submit">Load chain</button></form><p class="small muted">Alpaca quotes are indicative, not live OPRA quotes. With no expiration selected, the next 45 days are loaded.</p><div id="market-result" aria-live="polite"><p class="empty">Load DEMO for the sample options chain, or choose Alpaca for market data.</p></div></section>
+    <section id="market" class="tab-panel">
+      <div class="page-heading"><div><p class="eyebrow">Market research</p><h1>Options chain</h1><p class="subtitle">Search a symbol. Explore its available contracts.</p></div><span class="feed-label">Alpaca &middot; Indicative feed</span></div>
+      <div class="market-search"><form id="market-form" class="market-form"><label>Stock or ETF symbol<input name="symbol" value="AAPL" placeholder="e.g. AAPL" maxlength="16" autocomplete="off" spellcheck="false" required></label><button class="primary" type="submit">Find options</button></form><p class="small muted">Indicative quotes &middot; not live OPRA</p></div>
+      <div id="market-controls" hidden><div class="chain-toolbar"><div id="chain-heading"></div><label>Expiration<select id="market-expiration"></select></label></div></div>
+      <div id="market-result" aria-live="polite"><div class="chain-empty"><h2>Find your next contract</h2><p>Enter a ticker to load its nearest listed expiration.<br>Calls and puts appear together, ordered by strike.</p><button id="try-demo" type="button">Explore sample chain</button></div></div>
+      <p class="market-note">USD prices per share. Standard contracts represent 100 shares.</p>
     </section>
     <footer>Options Lab · Local research workspace <span>Model values are estimates. No trading or order execution.</span></footer>
   </main>`;
@@ -85,9 +88,12 @@ document.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((button) =>
     document
       .querySelectorAll<HTMLElement>(".tab-panel")
       .forEach((panel) => (panel.hidden = panel.id !== button.dataset.tab));
-    document
-      .querySelectorAll("[data-tab]")
-      .forEach((item) => item.classList.toggle("active", item === button));
+    document.querySelectorAll("[data-tab]").forEach((item) => {
+      item.classList.toggle("active", item === button);
+      if (item === button) item.setAttribute("aria-current", "page");
+      else item.removeAttribute("aria-current");
+    });
+    window.dispatchEvent(new Event("resize"));
   }),
 );
 

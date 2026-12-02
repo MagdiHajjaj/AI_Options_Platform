@@ -21,6 +21,7 @@ node_modules/
 coverage/
 test-results/
 playwright-report/
+.taste-skill/
 
 # Editor and OS files
 .idea/
