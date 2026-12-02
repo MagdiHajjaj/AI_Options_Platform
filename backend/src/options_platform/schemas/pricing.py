@@ -19,6 +19,7 @@ class PricingRequest(Schema):
     risk_free_rate: FiniteNumber
     dividend_yield: NonnegativeNumber = 0.0
     volatility: NonnegativeNumber
+    tree_steps: int = Field(default=1000, ge=50, le=2000, strict=True)
 
 
 class Greeks(Schema):
@@ -31,8 +32,11 @@ class Greeks(Schema):
 
 class PricingResponse(Schema):
     price: NonnegativeNumber = Field(description="Model price per underlying unit")
-    greeks: Greeks
+    greeks: Greeks | None = Field(
+        default=None, description="Not calculated by this pricing release"
+    )
     model: str = Field(min_length=1)
     valuation_at: AwareDatetime
     value_basis: Literal["per_underlying_unit"] = "per_underlying_unit"
     warnings: list[str] = Field(default_factory=list)
+    tree_steps: int | None = None
