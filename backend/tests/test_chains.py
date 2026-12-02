@@ -11,6 +11,13 @@ NOW = datetime(2026, 12, 1, 15, 5, tzinfo=UTC)
 URL = "/api/v1/options/chains/DEMO"
 
 
+def test_discover_expirations_without_a_selected_date(client):
+    response = client.get("/api/v1/options/expirations/demo?provider=fixture")
+    assert response.status_code == 200
+    assert response.json() == ["2027-01-15", "2027-02-19"]
+    assert client.get("/api/v1/options/expirations/UNKNOWN").status_code == 404
+
+
 @pytest.fixture
 def chain_client(client):
     client.app.dependency_overrides[get_now] = lambda: NOW

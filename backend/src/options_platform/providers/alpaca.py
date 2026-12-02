@@ -43,6 +43,7 @@ class AlpacaOptionsProvider:
         self._next_request = 0.0
         self._blocked_until = 0.0
         self._lock = Lock()
+        self._expirations: OrderedDict[str, tuple[float, list[date]]] = OrderedDict()
         self._cache: OrderedDict[tuple[str, date | None], tuple[float, ChainSnapshot]] = (
             OrderedDict()
         )
@@ -80,6 +81,57 @@ class AlpacaOptionsProvider:
             seen.add(token)
             params = {**params, "page_token": token}
         raise ProviderCapacityError()
+
+    def get_expirations(self, symbol: str) -> list[date]:
+        if not self._lock.acquire(timeout=1):
+            raise ProviderUnavailableError()
+        try:
+            cached = self._expirations.get(symbol)
+            if cached and monotonic() - cached[0] < self.CACHE_SECONDS:
+                self._expirations.move_to_end(symbol)
+                return list(cached[1])
+            if monotonic() < self._blocked_until:
+                raise ProviderRateLimitError()
+            dates: set[date] = set()
+            today = self._now().date()
+            with httpx.Client(
+                headers=self._headers, transport=self._transport, follow_redirects=False
+            ) as client:
+                for page in self._pages(
+                    client,
+                    "https://paper-api.alpaca.markets/v2/options/contracts",
+                    {
+                        "underlying_symbols": symbol,
+                        "limit": 1000,
+                        "show_deliverables": "true",
+                        "status": "active",
+                        "expiration_date_gte": today.isoformat(),
+                        "expiration_date_lte": "2099-12-31",
+                    },
+                    "option_contracts",
+                    monotonic() + self.REQUEST_BUDGET_SECONDS,
+                ):
+                    if not isinstance(page, list):
+                        raise ProviderUnavailableError()
+                    for meta in page:
+                        if not isinstance(meta, dict):
+                            raise ProviderUnavailableError()
+                        if self._standard_contract(meta, symbol):
+                            expiry = date.fromisoformat(meta["expiration_date"])
+                            if expiry >= today:
+                                dates.add(expiry)
+            if not dates:
+                raise SymbolNotFoundError(symbol)
+            result = sorted(dates)
+            self._expirations[symbol] = (monotonic(), result)
+            self._expirations.move_to_end(symbol)
+            while len(self._expirations) > self.MAX_CACHE_ENTRIES:
+                self._expirations.popitem(last=False)
+            return list(result)
+        except (httpx.HTTPError, ValueError, TypeError, KeyError, OverflowError):
+            raise ProviderUnavailableError() from None
+        finally:
+            self._lock.release()
 
     def get_chain(self, symbol: str, expiration: date | None = None) -> ChainSnapshot:
         if not self._lock.acquire(timeout=1):

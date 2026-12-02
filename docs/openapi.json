@@ -27,6 +27,79 @@
         }
       }
     },
+    "/api/v1/options/expirations/{symbol}": {
+      "get": {
+        "tags": [
+          "options"
+        ],
+        "summary": "Options Expirations",
+        "description": "Discover listed expirations; pass provider=alpaca for market contracts.",
+        "operationId": "options_expirations_api_v1_options_expirations__symbol__get",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 16,
+              "pattern": "^[A-Za-z0-9.^-]+$",
+              "title": "Symbol"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "fixture",
+                "alpaca"
+              ],
+              "type": "string",
+              "description": "fixture = DEMO; alpaca = indicative feed",
+              "default": "fixture",
+              "title": "Provider"
+            },
+            "description": "fixture = DEMO; alpaca = indicative feed"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "title": "Response Options Expirations Api V1 Options Expirations  Symbol  Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No supported contracts"
+          },
+          "503": {
+            "description": "Data provider unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/options/chains/{symbol}": {
       "get": {
         "tags": [

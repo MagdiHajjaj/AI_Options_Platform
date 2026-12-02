@@ -24,6 +24,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/options/expirations/{symbol}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Options Expirations
+     * @description Discover listed expirations; pass provider=alpaca for market contracts.
+     */
+    get: operations["options_expirations_api_v1_options_expirations__symbol__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/options/chains/{symbol}": {
     parameters: {
       query?: never;
@@ -578,6 +598,54 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["HealthResponse"];
         };
+      };
+    };
+  };
+  options_expirations_api_v1_options_expirations__symbol__get: {
+    parameters: {
+      query?: {
+        /** @description fixture = DEMO; alpaca = indicative feed */
+        provider?: "fixture" | "alpaca";
+      };
+      header?: never;
+      path: {
+        symbol: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": string[];
+        };
+      };
+      /** @description No supported contracts */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description Data provider unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

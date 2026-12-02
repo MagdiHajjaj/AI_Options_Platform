@@ -35,6 +35,27 @@ def get_now() -> datetime:
 
 
 @router.get(
+    "/expirations/{symbol}",
+    response_model=list[date],
+    responses={
+        404: {"description": "No supported contracts"},
+        503: {"description": "Data provider unavailable"},
+    },
+)
+def options_expirations(
+    symbol: Annotated[str, Path(min_length=1, max_length=16, pattern=r"^[A-Za-z0-9.^-]+$")],
+    provider: Annotated[OptionsDataProvider, Depends(get_provider)],
+) -> list[date]:
+    """Discover listed expirations; pass provider=alpaca for market contracts."""
+    try:
+        return provider.get_expirations(symbol.upper())
+    except SymbolNotFoundError as exc:
+        raise HTTPException(404, "No supported options found for this symbol.") from exc
+    except ProviderUnavailableError as exc:
+        raise HTTPException(503, exc.public_message) from exc
+
+
+@router.get(
     "/chains/{symbol}",
     response_model=OptionsChain,
     responses={

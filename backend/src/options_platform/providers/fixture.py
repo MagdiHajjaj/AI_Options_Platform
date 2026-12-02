@@ -10,6 +10,9 @@ from options_platform.schemas.chains import ChainSnapshot
 class FixtureOptionsProvider:
     """Frozen synthetic data, never represented as current market quotes."""
 
+    def get_expirations(self, symbol: str) -> list[date]:
+        return sorted({q.contract.expiration for q in self.get_chain(symbol).quotes})
+
     def get_chain(self, symbol: str, expiration: date | None = None) -> ChainSnapshot:
         if symbol != "DEMO":
             raise SymbolNotFoundError(symbol)

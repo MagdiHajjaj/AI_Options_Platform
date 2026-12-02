@@ -23,15 +23,23 @@ uv run uvicorn options_platform.main:app --reload
 ```
 
 Start the frontend in another terminal with `cd frontend` then `npm run dev`.
-Open http://127.0.0.1:5173, select **Market data**, choose **Alpaca indicative**,
-enter `AAPL` (or another supported US equity/ETF symbol), and click **Load chain**.
-Optionally choose a listed expiration. With no filter the window is today through
-45 calendar days ahead, using UTC dates. The response displays this scope.
+Open http://127.0.0.1:5173 and enter a stock or ETF symbol, then click **Find options**.
+The app discovers available expirations and automatically loads the nearest one.
+Use the expiration dropdown to switch dates; no date entry is required.
+Calls and puts share a strike row. Select a bid for contract details and timestamps.
+**Explore sample chain** loads deterministic DEMO data without Alpaca credentials.
+
+Discovery requests active, verified standard contracts from today through 2099-12-31,
+explicitly overriding Alpaca's upcoming-weekend default. It paginates with the same
+20-page and 20-second bounds, and caches up to 16 symbols for 30 seconds.
+The legacy chain API without an expiration still uses its 45-day scope; the UI
+always requests one discovered expiration.
 
 API example:
 
 ```text
-GET /api/v1/options/chains/AAPL?provider=alpaca
+GET /api/v1/options/expirations/AAPL?provider=alpaca
+GET /api/v1/options/chains/AAPL?provider=alpaca&expiration=2026-12-02
 GET /api/v1/options/chains/DEMO?provider=fixture
 ```
 

@@ -20,6 +20,43 @@ NOW = datetime(2026, 12, 2, 16, tzinfo=UTC)
 SYMBOL = "AAPL261204C00100000"
 
 
+def test_expiration_discovery_paginates_beyond_45_days_and_caches():
+    calls = []
+
+    def handler(request):
+        calls.append(request)
+        assert request.url.host == "paper-api.alpaca.markets"
+        assert request.url.params["expiration_date_lte"] == "2099-12-31"
+        assert request.url.params["status"] == "active"
+        second = request.url.params.get("page_token") == "next"
+        metadata = contract()
+        metadata["expiration_date"] = "2028-01-21" if second else "2026-12-04"
+        adjusted = {**metadata, "size": "150"}
+        return httpx.Response(
+            200,
+            json={
+                "option_contracts": [metadata, adjusted],
+                "next_page_token": None if second else "next",
+            },
+        )
+
+    adapter = provider(handler)
+    dates = adapter.get_expirations("AAPL")
+    assert dates == [date(2026, 12, 4), date(2028, 1, 21)]
+    dates.clear()
+    assert len(adapter.get_expirations("AAPL")) == 2
+    assert len(calls) == 2
+
+
+def test_discovery_empty_and_authentication_failures():
+    adapter = provider(lambda r: httpx.Response(200, json={"option_contracts": []}))
+    with pytest.raises(SymbolNotFoundError):
+        adapter.get_expirations("AAPL")
+    adapter = provider(lambda r: httpx.Response(401, text="private upstream response"))
+    with pytest.raises(ProviderAuthenticationError):
+        adapter.get_expirations("AAPL")
+
+
 def contract(symbol=SYMBOL):
     return dict(
         symbol=symbol,

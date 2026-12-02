@@ -31,6 +31,10 @@ class ProviderCapacityError(ProviderUnavailableError):
 
 
 class OptionsDataProvider(Protocol):
+    def get_expirations(self, symbol: str) -> list[date]:
+        """Discover supported listed expirations before requesting quotes."""
+        ...
+
     def get_chain(self, symbol: str, expiration: date | None = None) -> ChainSnapshot:
         """Return a normalized snapshot or a typed provider error."""
         ...
