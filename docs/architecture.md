@@ -7,14 +7,14 @@ This repository contains a new platform, with separate backend and frontend apps
 | `backend/src/options_platform/api/` | HTTP routes, request/response handling |
 | `backend/src/options_platform/core/` | Environment configuration and shared infrastructure |
 | `backend/src/options_platform/schemas/` | Validated contracts, quotes, and pricing payloads |
-| `backend/src/options_platform/providers/` | Future sample and live market-data adapters |
-| `backend/src/options_platform/services/` | Future workflow orchestration |
+| `backend/src/options_platform/providers/` | Provider protocol, fixture adapter, packaged synthetic data |
+| `backend/src/options_platform/services/` | Chain filtering and data-quality evaluation |
 | `backend/src/options_platform/domain/` | Future pure pricing, Greeks, and strategy calculations |
 | `backend/tests/` | API and validation tests; later numerical reference tests |
 | `frontend/` | Future dashboard application |
 | `docs/` | Architecture and API conventions |
 
-Routes will call services, which coordinate providers and pure domain calculations.
+Routes call services, which coordinate providers and, later, pure domain calculations.
 Domain calculations must not depend on FastAPI, databases, or network calls.
 Future persistence and migrations belong in the backend once storage is needed.
 Authentication, portfolio storage, AI tooling, deployment, and the frontend are
@@ -26,7 +26,7 @@ not implemented in this foundation.
   Representing an American contract does not imply the pricing engine supports it.
 - Quotes use timezone-aware timestamps and explicit sample/stale indicators.
   Missing prices and counts remain null; crossed bid/ask markets receive a quality flag.
-  Provider adapters will determine staleness using a documented policy.
+  The chain service evaluates staleness against the request time and configured threshold.
 - Prices and Greeks are per underlying unit. Multiply by contract multiplier and
   position quantity for position totals.
 - Rates, dividend yields, and volatility use decimals: `0.20` means 20%.
@@ -40,5 +40,5 @@ not implemented in this foundation.
   implement their limiting cases. NaN and infinity are rejected.
 - Unknown schema fields are rejected to catch caller mistakes.
 
-Only the health endpoint is implemented. Pricing schemas are Python contracts
+Health and sample options chain endpoints are implemented. Pricing schemas are Python contracts
 until pricing routes are added; they are not yet exposed as OpenAPI endpoints.

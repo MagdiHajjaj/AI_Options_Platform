@@ -2,7 +2,8 @@
 
 A new options analysis platform. The initial backend foundation includes a
 FastAPI application, environment configuration, validated option/quote/pricing
-schemas, and tests. Financial calculations and live data integration come next.
+schemas, a synthetic options chain endpoint, and tests. Financial calculations
+and live data integration come next.
 
 ## Repository layout
 
@@ -13,8 +14,8 @@ AI_Options_platform/
 |   |   |-- api/routes/       # HTTP endpoints
 |   |   |-- core/            # Configuration
 |   |   |-- schemas/         # Contracts, quotes, pricing inputs/outputs
-|   |   |-- providers/       # Future market-data adapters
-|   |   |-- services/        # Future application workflows
+|   |   |-- providers/       # Provider interface and packaged sample data
+|   |   |-- services/        # Chain filtering and quote quality checks
 |   |   |-- domain/          # Future deterministic calculations
 |   |   `-- main.py          # Application factory
 |   |-- tests/
@@ -53,6 +54,22 @@ Invoke-RestMethod http://127.0.0.1:8000/api/v1/health
 
 The health endpoint checks process liveness only. No database, API keys, or data
 provider account is needed for this setup.
+
+## Try the options chain
+
+With the server running, open `/docs` and use **GET /api/v1/options/chains/{symbol}**
+with symbol `DEMO`. It returns 12 synthetic calls and puts across three strikes
+and two expirations. The quotes are a frozen sample, not current market data.
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/api/v1/options/chains/DEMO
+Invoke-RestMethod 'http://127.0.0.1:8000/api/v1/options/chains/DEMO?expiration=2027-01-15'
+```
+
+The filtered response contains six quotes. Unknown symbols and unavailable
+expirations return 404; invalid dates return 422. Missing bid/ask and other fields
+remain null, with per-quote quality flags. See [the chain API guide](docs/options-chain-api.md)
+for timestamp, staleness, and provider behavior.
 
 ## Configuration
 
