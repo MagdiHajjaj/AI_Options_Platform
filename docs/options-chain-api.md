@@ -2,7 +2,7 @@
 
 `GET /api/v1/options/chains/{symbol}?expiration=YYYY-MM-DD`
 
-The current provider supports only `DEMO` (case insensitive), a fictitious
+The default fixture provider supports `DEMO` (case insensitive), a fictitious
 underlying. It returns synthetic American-style calls and puts at strikes 95,
 100, and 105, expiring January 15 and February 19, 2027. No real provider or
 credentials are used. The pricing endpoint supports these American-style contracts
@@ -46,10 +46,14 @@ This is an age-based development policy, not an exchange-calendar-aware rule.
 
 ## Future provider integration
 
-Implement `OptionsDataProvider.get_chain(symbol)` and return `ChainSnapshot`.
+An optional Alpaca adapter is now available with `provider=alpaca`. See
+[setup and behavior](alpaca-setup.md) for credentials, scope, timestamps, caching,
+rate controls, and the indicative-feed limitations. `provider=fixture` remains
+the default; errors from Alpaca never silently fall back to synthetic data.
+
+Implement `OptionsDataProvider.get_chain(symbol, expiration=None)` and return `ChainSnapshot`.
 Raise `SymbolNotFoundError` for an unknown symbol and `ProviderUnavailableError`
 for outages, timeouts, or invalid upstream data. Replace the `get_provider`
 dependency to wire the adapter. Set provenance and sample indicators honestly.
 The service copies quotes before adding quality flags, so shared snapshots are
-not mutated. No live-data caching, rate limiting, retry policy, or network calls
-exist yet; those belong in the live-provider integration.
+not mutated. New providers must implement their own request limits and cache policy.

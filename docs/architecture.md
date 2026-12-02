@@ -7,7 +7,7 @@ This repository contains a new platform, with separate backend and frontend apps
 | `backend/src/options_platform/api/` | HTTP routes, request/response handling |
 | `backend/src/options_platform/core/` | Environment configuration and shared infrastructure |
 | `backend/src/options_platform/schemas/` | Validated contracts, quotes, and pricing payloads |
-| `backend/src/options_platform/providers/` | Provider protocol, fixture adapter, packaged synthetic data |
+| `backend/src/options_platform/providers/` | Fixture and read-only Alpaca indicative adapters |
 | `backend/src/options_platform/services/` | Chain quality, pricing orchestration, strategy analysis |
 | `backend/src/options_platform/domain/` | Pure pricing, Greeks, IV, payoff, and probability |
 | `backend/tests/` | Numerical references, validation, API tests |
@@ -46,6 +46,8 @@ and break-evens come from exact piecewise-linear payoffs, not chart sampling.
 Unlimited outcomes use explicit flags and null maxima. Probability of profit
 uses risk-neutral lognormal assumptions and is not a real-world forecast.
 
-Connect a licensed provider through OptionsDataProvider, adding provider-specific
-caching, rate limits, credentials, and entitlement checks. No external data calls
-are made by the fixture adapter. AI integrations should call deterministic services.
+Alpaca's adapter joins paper-account contract metadata with indicative snapshots,
+using bounded per-process caching and request controls. The fixture adapter makes
+no external calls. Keys stay in backend secret settings. Public data-display rights
+and full real-time entitlements remain separate deployment requirements.
+AI integrations should call deterministic services.

@@ -33,7 +33,7 @@ export interface paths {
     };
     /**
      * Options Chain
-     * @description Retrieve synthetic DEMO quotes; optionally filter by expiration.
+     * @description Retrieve DEMO fixtures or Alpaca indicative data (default scope: next 45 days).
      */
     get: operations["options_chain_api_v1_options_chains__symbol__get"];
     put?: never;
@@ -261,11 +261,16 @@ export interface components {
       volume?: number | null;
       /** Open Interest */
       open_interest?: number | null;
-      /**
-       * Quoted At
-       * Format: date-time
-       */
-      quoted_at: string;
+      /** Quoted At */
+      quoted_at: string | null;
+      /** Contract Symbol */
+      contract_symbol?: string | null;
+      /** Last Traded At */
+      last_traded_at?: string | null;
+      /** Volume As Of */
+      volume_as_of?: string | null;
+      /** Open Interest Date */
+      open_interest_date?: string | null;
       /** Source */
       source: string;
       /** Is Sample */
@@ -288,13 +293,24 @@ export interface components {
       source: string;
       /** Is Sample */
       is_sample: boolean;
-      /**
-       * As Of
-       * Format: date-time
-       */
-      as_of: string;
+      /** As Of */
+      as_of: string | null;
       /** Quotes */
       quotes: components["schemas"]["OptionQuote"][];
+      /**
+       * Feed
+       * @default synthetic
+       * @enum {string}
+       */
+      feed: "synthetic" | "indicative";
+      /** Retrieved At */
+      retrieved_at?: string | null;
+      /** Expiration From */
+      expiration_from?: string | null;
+      /** Expiration To */
+      expiration_to?: string | null;
+      /** Warnings */
+      warnings?: string[];
       /**
        * Evaluated At
        * Format: date-time
@@ -304,8 +320,6 @@ export interface components {
       stale_after_seconds: number;
       /** Available Expirations */
       available_expirations: string[];
-      /** Warnings */
-      warnings?: string[];
     };
     /** PayoffPoint */
     PayoffPoint: {
@@ -572,6 +586,8 @@ export interface operations {
       query?: {
         /** @description Expiration date (YYYY-MM-DD) */
         expiration?: string | null;
+        /** @description fixture = DEMO; alpaca = indicative feed */
+        provider?: "fixture" | "alpaca";
       };
       header?: never;
       path: {

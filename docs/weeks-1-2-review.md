@@ -40,10 +40,11 @@ API behavior. Six browser tests cover all strategies, comparisons, pricing/IV,
 filtering, invalid inputs, responsive layout, and API recovery. Frontend production
 and backend package builds are checked. No test claims live provider verification.
 
-External dependency still open: licensed market-data selection and credentials.
-Provider caching, rate limits, and live integration tests belong with that setup.
-This is the remaining gap against the original roadmap's live-data requirement.
-No subscription has been purchased. No credentials are required to review the MVP.
+Update, December 2: an optional Alpaca indicative adapter is connected and verified
+with local paper-account credentials. It includes bounded caching and rate controls.
+See [Alpaca setup](alpaca-setup.md). Full real-time OPRA and public display licensing
+remain open against the original live-data requirement. No subscription has been
+purchased; no credentials are needed to review the fixture-based MVP.
 
 Provider selection must account for analytics usage rights. Tradier, for example,
 states that its feed is for trading through Tradier, rather than standalone

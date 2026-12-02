@@ -3,7 +3,7 @@
 A local options research MVP with a FastAPI backend and TypeScript dashboard.
 Build and compare nine strategies, explore payoff and pre-expiry scenarios, price
 European/American options, calculate Greeks, and solve implied volatility.
-Market data is synthetic and clearly labeled.
+Market data can use clearly labeled synthetic fixtures or Alpaca's indicative feed.
 
 ## Repository layout
 
@@ -75,6 +75,11 @@ spot/time/volatility controls, up to four comparison snapshots, a pricing lab,
 and a quote explorer. The default Iron Condor has $200 max profit, $300 max loss,
 and $93/$107 break-even prices before fees, using synthetic assumptions.
 
+For Alpaca, save paper-account credentials in `backend/.env`, restart the backend,
+and choose **Market data → Data source → Alpaca indicative → Load chain**.
+See [Alpaca setup and limitations](docs/alpaca-setup.md). Quotes are indicative,
+not live OPRA exchange quotes. Strategy presets stay synthetic.
+
 ## Try the options chain
 
 With the server running, open `/docs` and use **GET /api/v1/options/chains/{symbol}**
@@ -126,7 +131,8 @@ installed Chrome instead of downloading Chromium.
 
 ## Scope and review
 
-A licensed market-data provider is not connected. External data caching/rate
+Alpaca indicative data is connected through an optional read-only adapter with
+bounded caching and rate controls. Full real-time OPRA, production-scale rate
 limits, accounts, persistence, AI, paper trading, and deployment remain future
 work. American prices/Greeks are approximate; probability is model-dependent,
 not a forecast. Discrete cash dividends, early assignment paths, and exit costs

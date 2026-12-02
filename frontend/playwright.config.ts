@@ -18,7 +18,7 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      command: "npm run dev -- --port 5174",
+      command: "npm run dev -- --port 5174 --bypass-lock",
       url: "http://127.0.0.1:5174",
       env: { API_TARGET: "http://127.0.0.1:8765" },
       reuseExistingServer: false,

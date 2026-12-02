@@ -75,7 +75,7 @@ $("#app").innerHTML = `
     </section>
     <section id="market" class="tab-panel" hidden>
       <div class="page-heading"><div><p class="eyebrow">DATA EXPLORER</p><h1>Every quote has a story.</h1><p class="subtitle">Inspect source timestamps and quality flags before using a price.</p></div></div>
-      <section class="panel"><form id="market-form" class="market-form"><label>Symbol<input name="symbol" value="DEMO" maxlength="16" required></label><label>Expiration (optional)<input name="expiration" type="date"></label><button class="primary" type="submit">Load chain</button></form><div id="market-result" aria-live="polite"><p class="empty">Load DEMO for the sample options chain.</p></div></section>
+      <section class="panel"><form id="market-form" class="market-form"><label>Data source<select name="provider"><option value="fixture">Synthetic sample</option><option value="alpaca">Alpaca indicative</option></select></label><label>Symbol<input name="symbol" value="DEMO" maxlength="16" required></label><label>Expiration (optional)<input name="expiration" type="date"></label><button class="primary" type="submit">Load chain</button></form><p class="small muted">Alpaca quotes are indicative, not live OPRA quotes. With no expiration selected, the next 45 days are loaded.</p><div id="market-result" aria-live="polite"><p class="empty">Load DEMO for the sample options chain, or choose Alpaca for market data.</p></div></section>
     </section>
     <footer>Options Lab · Local research workspace <span>Model values are estimates. No trading or order execution.</span></footer>
   </main>`;

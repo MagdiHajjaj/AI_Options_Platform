@@ -134,3 +134,50 @@ test("API outage has a recovery path", async ({ page }) => {
   await page.getByRole("button", { name: "Retry connection" }).click();
   await expect(page.locator("#calculation-status")).toHaveText("Calculated");
 });
+
+test("Alpaca source is explicit and never labeled as live exchange data", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const sample = await (
+    await page.request.get("/api/v1/options/chains/DEMO")
+  ).json();
+  await page.route(
+    "**/api/v1/options/chains/AAPL?provider=alpaca",
+    async (route) => {
+      await route.fulfill({
+        json: {
+          ...sample,
+          symbol: "AAPL",
+          source: "alpaca_indicative",
+          feed: "indicative",
+          is_sample: false,
+          expiration_from: "2026-12-02",
+          expiration_to: "2027-01-16",
+          retrieved_at: "2026-12-02T16:00:00Z",
+          warnings: ["Indicative quotes, not live OPRA exchange quotes."],
+        },
+      });
+    },
+  );
+  await page.getByRole("button", { name: "Market data", exact: true }).click();
+  await page.getByLabel("Data source").selectOption("alpaca");
+  await expect(page.locator("#market-form input[name=symbol]")).toHaveValue(
+    "AAPL",
+  );
+  await page.getByRole("button", { name: "Load chain" }).click();
+  await expect(page.locator("#market-result")).toContainText(
+    "ALPACA INDICATIVE · NOT LIVE OPRA",
+  );
+  await expect(page.locator("#market-result")).toContainText(
+    "Expiration scope: 2026-12-02 to 2027-01-16",
+  );
+  await expect(page.locator("#market-result tbody tr")).toHaveCount(12);
+  await page.getByLabel("Data source").selectOption("fixture");
+  await expect(page.locator("#market-form input[name=symbol]")).toHaveValue(
+    "DEMO",
+  );
+  await expect(page.locator("#market-result")).not.toContainText(
+    "ALPACA INDICATIVE",
+  );
+});
