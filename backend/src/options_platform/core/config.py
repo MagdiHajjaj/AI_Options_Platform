@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_ROOT = Path(__file__).resolve().parents[3]
@@ -20,3 +20,9 @@ class Settings(BaseSettings):
     debug: bool = False
     cors_origins: list[str] = []
     quote_stale_after_seconds: int = Field(default=900, gt=0)
+    alpaca_api_key: SecretStr | None = Field(
+        default=None, validation_alias="ALPACA_API_KEY", repr=False
+    )
+    alpaca_secret_key: SecretStr | None = Field(
+        default=None, validation_alias="ALPACA_SECRET_KEY", repr=False
+    )

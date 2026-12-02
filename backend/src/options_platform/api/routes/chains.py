@@ -1,5 +1,5 @@
 from datetime import UTC, date, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 
@@ -15,8 +15,19 @@ from options_platform.services.chains import ExpirationNotFoundError, get_option
 router = APIRouter(prefix="/options", tags=["options"])
 
 
-def get_provider() -> OptionsDataProvider:
-    return FixtureOptionsProvider()
+def get_provider(
+    request: Request,
+    provider: Annotated[
+        Literal["fixture", "alpaca"], Query(description="fixture = DEMO; alpaca = indicative feed")
+    ] = "fixture",
+) -> OptionsDataProvider:
+    if provider == "fixture":
+        return FixtureOptionsProvider()
+    if request.app.state.alpaca_provider is None:
+        raise HTTPException(
+            503, "Alpaca credentials are missing. Set them in backend/.env and restart."
+        )
+    return request.app.state.alpaca_provider
 
 
 def get_now() -> datetime:
@@ -38,7 +49,7 @@ def options_chain(
     now: Annotated[datetime, Depends(get_now)],
     expiration: Annotated[date | None, Query(description="Expiration date (YYYY-MM-DD)")] = None,
 ) -> OptionsChain:
-    """Retrieve synthetic DEMO quotes; optionally filter by expiration."""
+    """Retrieve DEMO fixtures or Alpaca indicative data (default scope: next 45 days)."""
     try:
         return get_options_chain(
             provider,
@@ -48,8 +59,10 @@ def options_chain(
             stale_after_seconds=request.app.state.settings.quote_stale_after_seconds,
         )
     except SymbolNotFoundError as exc:
-        raise HTTPException(404, "Symbol not found. Sample provider supports DEMO.") from exc
+        raise HTTPException(
+            404, "Symbol not found or no contracts in the selected expiry window."
+        ) from exc
     except ExpirationNotFoundError as exc:
         raise HTTPException(404, "Expiration not available for this symbol.") from exc
     except ProviderUnavailableError as exc:
-        raise HTTPException(503, "Options data is temporarily unavailable.") from exc
+        raise HTTPException(503, exc.public_message) from exc

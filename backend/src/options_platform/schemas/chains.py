@@ -1,4 +1,5 @@
 from datetime import date
+from typing import Literal
 
 from pydantic import AwareDatetime, Field
 
@@ -9,12 +10,16 @@ class ChainSnapshot(Schema):
     symbol: str
     source: str
     is_sample: bool
-    as_of: AwareDatetime
+    as_of: AwareDatetime | None
     quotes: list[OptionQuote]
+    feed: Literal["synthetic", "indicative"] = "synthetic"
+    retrieved_at: AwareDatetime | None = None
+    expiration_from: date | None = None
+    expiration_to: date | None = None
+    warnings: list[str] = Field(default_factory=list)
 
 
 class OptionsChain(ChainSnapshot):
     evaluated_at: AwareDatetime
     stale_after_seconds: int = Field(gt=0)
     available_expirations: list[date]
-    warnings: list[str] = Field(default_factory=list)

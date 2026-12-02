@@ -40,7 +40,11 @@ class OptionQuote(Schema):
     last: NonnegativeNumber | None = None
     volume: int | None = Field(default=None, ge=0, strict=True)
     open_interest: int | None = Field(default=None, ge=0, strict=True)
-    quoted_at: AwareDatetime
+    quoted_at: AwareDatetime | None
+    contract_symbol: str | None = None
+    last_traded_at: AwareDatetime | None = None
+    volume_as_of: AwareDatetime | None = None
+    open_interest_date: date | None = None
     source: str = Field(min_length=1)
     is_sample: bool
     is_stale: bool

@@ -20,7 +20,9 @@ def get_options_chain(
         raise ValueError("Evaluation time must be timezone-aware")
     if stale_after_seconds <= 0:
         raise ValueError("Staleness threshold must be positive")
-    snapshot = provider.get_chain(symbol)
+    snapshot = provider.get_chain(symbol, expiration=expiration)
+    if snapshot.retrieved_at is not None:
+        now = max(now, snapshot.retrieved_at)
     expirations = sorted({quote.contract.expiration for quote in snapshot.quotes})
     if expiration is not None and expiration not in expirations:
         raise ExpirationNotFoundError(str(expiration))
@@ -30,12 +32,14 @@ def get_options_chain(
         if expiration is not None and original.contract.expiration != expiration:
             continue
         quote = original.model_copy(deep=True)
-        age = now - quote.quoted_at
-        quote.is_stale = age > timedelta(seconds=stale_after_seconds)
+        age = now - quote.quoted_at if quote.quoted_at is not None else None
+        quote.is_stale = age is None or age > timedelta(seconds=stale_after_seconds)
         flags = set(quote.quality_flags) - {"stale_quote", "future_timestamp"}
-        if quote.is_stale:
+        if age is None:
+            flags.add("missing_timestamp")
+        elif quote.is_stale:
             flags.add("stale_quote")
-        if age < timedelta(0):
+        if age is not None and age < timedelta(0):
             flags.add("future_timestamp")
         for field in ("bid", "ask", "last", "volume", "open_interest"):
             if getattr(quote, field) is None:
@@ -44,7 +48,7 @@ def get_options_chain(
         quotes.append(quote)
 
     quotes.sort(key=lambda q: (q.contract.expiration, q.contract.strike, q.contract.option_type))
-    warnings = []
+    warnings = list(snapshot.warnings)
     if snapshot.is_sample:
         warnings.append("Synthetic sample data; not live market quotes.")
     if any(q.quality_flags for q in quotes):
@@ -59,4 +63,8 @@ def get_options_chain(
         stale_after_seconds=stale_after_seconds,
         available_expirations=expirations,
         warnings=warnings,
+        feed=snapshot.feed,
+        retrieved_at=snapshot.retrieved_at,
+        expiration_from=snapshot.expiration_from,
+        expiration_to=snapshot.expiration_to,
     )

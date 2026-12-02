@@ -1,3 +1,4 @@
+from datetime import date
 from importlib.resources import files
 
 from pydantic import ValidationError
@@ -9,7 +10,7 @@ from options_platform.schemas.chains import ChainSnapshot
 class FixtureOptionsProvider:
     """Frozen synthetic data, never represented as current market quotes."""
 
-    def get_chain(self, symbol: str) -> ChainSnapshot:
+    def get_chain(self, symbol: str, expiration: date | None = None) -> ChainSnapshot:
         if symbol != "DEMO":
             raise SymbolNotFoundError(symbol)
         try:

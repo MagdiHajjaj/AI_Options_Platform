@@ -13,10 +13,11 @@ dependencies = [
     "pydantic-settings>=2.7,<3",
     "numpy>=2.2,<3",
     "scipy>=1.15,<2",
+    "httpx>=0.28,<1",
 ]
 
 [dependency-groups]
-dev = ["pytest>=8.3,<10", "httpx>=0.28,<1", "ruff>=0.11,<1"]
+dev = ["pytest>=8.3,<10", "ruff>=0.11,<1"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/options_platform"]

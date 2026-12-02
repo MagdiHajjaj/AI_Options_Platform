@@ -100,7 +100,7 @@ def test_service_does_not_mutate_provider_snapshot():
     original = snapshot.model_dump()
 
     class SharedProvider:
-        def get_chain(self, symbol):
+        def get_chain(self, symbol, expiration=None):
             return snapshot
 
     first = get_options_chain(
@@ -123,7 +123,7 @@ def test_service_does_not_mutate_provider_snapshot():
 
 def test_provider_failure_returns_safe_503(chain_client):
     class BrokenProvider:
-        def get_chain(self, symbol):
+        def get_chain(self, symbol, expiration=None):
             raise ProviderUnavailableError("Private provider credentials or internal path")
 
     chain_client.app.dependency_overrides[get_provider] = lambda: BrokenProvider()
@@ -135,5 +135,5 @@ def test_provider_failure_returns_safe_503(chain_client):
 def test_openapi_documents_chain_and_filter(chain_client):
     spec = chain_client.get("/openapi.json").json()
     endpoint = spec["paths"]["/api/v1/options/chains/{symbol}"]["get"]
-    assert {p["name"] for p in endpoint["parameters"]} == {"symbol", "expiration"}
+    assert {p["name"] for p in endpoint["parameters"]} == {"symbol", "expiration", "provider"}
     assert {"200", "404", "422", "503"} <= endpoint["responses"].keys()
