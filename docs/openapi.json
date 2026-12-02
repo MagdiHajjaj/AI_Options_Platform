@@ -1,0 +1,1294 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AI Options Platform API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Health",
+        "description": "Process liveness; does not imply data-provider or database readiness.",
+        "operationId": "health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/options/chains/{symbol}": {
+      "get": {
+        "tags": [
+          "options"
+        ],
+        "summary": "Options Chain",
+        "description": "Retrieve synthetic DEMO quotes; optionally filter by expiration.",
+        "operationId": "options_chain_api_v1_options_chains__symbol__get",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 16,
+              "pattern": "^[A-Za-z0-9.^-]+$",
+              "title": "Symbol"
+            }
+          },
+          {
+            "name": "expiration",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Expiration date (YYYY-MM-DD)",
+              "title": "Expiration"
+            },
+            "description": "Expiration date (YYYY-MM-DD)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OptionsChain"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Symbol or expiration not found"
+          },
+          "503": {
+            "description": "Data provider unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/options/implied-volatility": {
+      "post": {
+        "tags": [
+          "options"
+        ],
+        "summary": "Implied Vol",
+        "description": "Solve decimal IV from a per-unit market price using the contract's pricing model.",
+        "operationId": "implied_vol_api_v1_options_implied_volatility_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImpliedVolatilityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImpliedVolatilityResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/options/price": {
+      "post": {
+        "tags": [
+          "options"
+        ],
+        "summary": "Price",
+        "description": "Price a vanilla option; exercise style selects the model. No live data is fetched.",
+        "operationId": "price_api_v1_options_price_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PricingRequest"
+              },
+              "examples": {
+                "european_call": {
+                  "summary": "European call (about 10.4506 per share)",
+                  "value": {
+                    "contract": {
+                      "underlying": "DEMO",
+                      "expiration": "2027-01-15",
+                      "strike": 100,
+                      "option_type": "call",
+                      "exercise_style": "european",
+                      "currency": "USD",
+                      "multiplier": 100
+                    },
+                    "spot": 100,
+                    "valuation_at": "2026-01-15T21:00:00Z",
+                    "time_to_expiry_years": 1,
+                    "risk_free_rate": 0.05,
+                    "dividend_yield": 0,
+                    "volatility": 0.2,
+                    "tree_steps": 1000
+                  }
+                },
+                "american_put": {
+                  "summary": "American put with early-exercise support",
+                  "value": {
+                    "contract": {
+                      "underlying": "DEMO",
+                      "expiration": "2027-01-15",
+                      "strike": 100,
+                      "option_type": "put",
+                      "exercise_style": "american",
+                      "currency": "USD",
+                      "multiplier": 100
+                    },
+                    "spot": 100,
+                    "valuation_at": "2026-01-15T21:00:00Z",
+                    "time_to_expiry_years": 1,
+                    "risk_free_rate": 0.05,
+                    "dividend_yield": 0,
+                    "volatility": 0.2,
+                    "tree_steps": 1000
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/strategies/templates": {
+      "get": {
+        "tags": [
+          "strategies"
+        ],
+        "summary": "Templates",
+        "description": "Nine editable strategy presets with synthetic premiums, not trading recommendations.",
+        "operationId": "templates_api_v1_strategies_templates_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response Templates Api V1 Strategies Templates Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/strategies/analyze": {
+      "post": {
+        "tags": [
+          "strategies"
+        ],
+        "summary": "Analyze",
+        "operationId": "analyze_api_v1_strategies_analyze_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StrategyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyAnalysis"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/strategies/simulate": {
+      "post": {
+        "tags": [
+          "strategies"
+        ],
+        "summary": "Simulate",
+        "operationId": "simulate_api_v1_strategies_simulate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BreakEvenInterval": {
+        "properties": {
+          "lower": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Lower"
+          },
+          "upper": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upper"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lower",
+          "upper"
+        ],
+        "title": "BreakEvenInterval"
+      },
+      "ExerciseStyle": {
+        "type": "string",
+        "enum": [
+          "european",
+          "american"
+        ],
+        "title": "ExerciseStyle"
+      },
+      "Greeks": {
+        "properties": {
+          "delta": {
+            "type": "number",
+            "title": "Delta"
+          },
+          "gamma": {
+            "type": "number",
+            "title": "Gamma"
+          },
+          "theta": {
+            "type": "number",
+            "title": "Theta",
+            "description": "Price change per calendar day"
+          },
+          "vega": {
+            "type": "number",
+            "title": "Vega",
+            "description": "Price change per one percentage point of volatility"
+          },
+          "rho": {
+            "type": "number",
+            "title": "Rho",
+            "description": "Price change per one percentage point of interest rate"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "delta",
+          "gamma",
+          "theta",
+          "vega",
+          "rho"
+        ],
+        "title": "Greeks"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status",
+            "default": "ok"
+          }
+        },
+        "type": "object",
+        "title": "HealthResponse"
+      },
+      "ImpliedVolatilityRequest": {
+        "properties": {
+          "contract": {
+            "$ref": "#/components/schemas/OptionContract"
+          },
+          "spot": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Spot"
+          },
+          "valuation_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Valuation At"
+          },
+          "time_to_expiry_years": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Time To Expiry Years"
+          },
+          "risk_free_rate": {
+            "type": "number",
+            "title": "Risk Free Rate"
+          },
+          "dividend_yield": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Dividend Yield",
+            "default": 0.0
+          },
+          "tree_steps": {
+            "type": "integer",
+            "maximum": 2000.0,
+            "minimum": 50.0,
+            "title": "Tree Steps",
+            "default": 1000
+          },
+          "market_price": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Market Price"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "contract",
+          "spot",
+          "valuation_at",
+          "time_to_expiry_years",
+          "risk_free_rate",
+          "market_price"
+        ],
+        "title": "ImpliedVolatilityRequest"
+      },
+      "ImpliedVolatilityResponse": {
+        "properties": {
+          "implied_volatility": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Implied Volatility"
+          },
+          "repriced_value": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Repriced Value"
+          },
+          "absolute_error": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Absolute Error"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "implied_volatility",
+          "repriced_value",
+          "absolute_error",
+          "model"
+        ],
+        "title": "ImpliedVolatilityResponse"
+      },
+      "OptionContract": {
+        "properties": {
+          "underlying": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^\\S+$",
+            "title": "Underlying"
+          },
+          "expiration": {
+            "type": "string",
+            "format": "date",
+            "title": "Expiration"
+          },
+          "strike": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Strike"
+          },
+          "option_type": {
+            "$ref": "#/components/schemas/OptionType"
+          },
+          "exercise_style": {
+            "$ref": "#/components/schemas/ExerciseStyle"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency"
+          },
+          "multiplier": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Multiplier"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "underlying",
+          "expiration",
+          "strike",
+          "option_type",
+          "exercise_style",
+          "currency",
+          "multiplier"
+        ],
+        "title": "OptionContract"
+      },
+      "OptionQuote": {
+        "properties": {
+          "contract": {
+            "$ref": "#/components/schemas/OptionContract"
+          },
+          "bid": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bid"
+          },
+          "ask": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ask"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last"
+          },
+          "volume": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume"
+          },
+          "open_interest": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Interest"
+          },
+          "quoted_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Quoted At"
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Source"
+          },
+          "is_sample": {
+            "type": "boolean",
+            "title": "Is Sample"
+          },
+          "is_stale": {
+            "type": "boolean",
+            "title": "Is Stale"
+          },
+          "quality_flags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Quality Flags"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "contract",
+          "quoted_at",
+          "source",
+          "is_sample",
+          "is_stale"
+        ],
+        "title": "OptionQuote"
+      },
+      "OptionType": {
+        "type": "string",
+        "enum": [
+          "call",
+          "put"
+        ],
+        "title": "OptionType"
+      },
+      "OptionsChain": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "is_sample": {
+            "type": "boolean",
+            "title": "Is Sample"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          },
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/OptionQuote"
+            },
+            "type": "array",
+            "title": "Quotes"
+          },
+          "evaluated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Evaluated At"
+          },
+          "stale_after_seconds": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Stale After Seconds"
+          },
+          "available_expirations": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Available Expirations"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "symbol",
+          "source",
+          "is_sample",
+          "as_of",
+          "quotes",
+          "evaluated_at",
+          "stale_after_seconds",
+          "available_expirations"
+        ],
+        "title": "OptionsChain"
+      },
+      "PayoffPoint": {
+        "properties": {
+          "stock_price": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Stock Price"
+          },
+          "pnl": {
+            "type": "number",
+            "title": "Pnl"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "stock_price",
+          "pnl"
+        ],
+        "title": "PayoffPoint"
+      },
+      "PricingRequest": {
+        "properties": {
+          "contract": {
+            "$ref": "#/components/schemas/OptionContract"
+          },
+          "spot": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Spot"
+          },
+          "valuation_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Valuation At"
+          },
+          "time_to_expiry_years": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Time To Expiry Years"
+          },
+          "risk_free_rate": {
+            "type": "number",
+            "title": "Risk Free Rate"
+          },
+          "dividend_yield": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Dividend Yield",
+            "default": 0.0
+          },
+          "tree_steps": {
+            "type": "integer",
+            "maximum": 2000.0,
+            "minimum": 50.0,
+            "title": "Tree Steps",
+            "default": 1000
+          },
+          "volatility": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Volatility"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "contract",
+          "spot",
+          "valuation_at",
+          "time_to_expiry_years",
+          "risk_free_rate",
+          "volatility"
+        ],
+        "title": "PricingRequest"
+      },
+      "PricingResponse": {
+        "properties": {
+          "price": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Price",
+            "description": "Model price per underlying unit"
+          },
+          "greeks": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Greeks"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null at expiration, zero volatility, or unstable numerical bumps"
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Model"
+          },
+          "valuation_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Valuation At"
+          },
+          "value_basis": {
+            "type": "string",
+            "const": "per_underlying_unit",
+            "title": "Value Basis",
+            "default": "per_underlying_unit"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "tree_steps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tree Steps"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "price",
+          "model",
+          "valuation_at"
+        ],
+        "title": "PricingResponse"
+      },
+      "SimulationRequest": {
+        "properties": {
+          "strategy": {
+            "$ref": "#/components/schemas/StrategyRequest"
+          },
+          "spot": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Spot"
+          },
+          "time_to_expiry_years": {
+            "type": "number",
+            "maximum": 30.0,
+            "minimum": 0.0,
+            "title": "Time To Expiry Years"
+          },
+          "elapsed_years": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Elapsed Years",
+            "default": 0
+          },
+          "volatility": {
+            "type": "number",
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "Volatility"
+          },
+          "risk_free_rate": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": -1.0,
+            "title": "Risk Free Rate"
+          },
+          "dividend_yield": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Dividend Yield",
+            "default": 0
+          },
+          "tree_steps": {
+            "type": "integer",
+            "maximum": 500.0,
+            "minimum": 50.0,
+            "title": "Tree Steps",
+            "default": 200
+          },
+          "points": {
+            "type": "integer",
+            "maximum": 101.0,
+            "minimum": 11.0,
+            "title": "Points",
+            "default": 41
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "strategy",
+          "spot",
+          "time_to_expiry_years",
+          "volatility",
+          "risk_free_rate"
+        ],
+        "title": "SimulationRequest"
+      },
+      "SimulationResponse": {
+        "properties": {
+          "analysis": {
+            "$ref": "#/components/schemas/StrategyAnalysis"
+          },
+          "scenario": {
+            "items": {
+              "$ref": "#/components/schemas/PayoffPoint"
+            },
+            "type": "array",
+            "title": "Scenario"
+          },
+          "scenario_pnl": {
+            "type": "number",
+            "title": "Scenario Pnl"
+          },
+          "remaining_years": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Remaining Years"
+          },
+          "probability_of_profit": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Probability Of Profit"
+          },
+          "probability_measure": {
+            "type": "string",
+            "const": "risk_neutral_lognormal",
+            "title": "Probability Measure",
+            "default": "risk_neutral_lognormal"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "analysis",
+          "scenario",
+          "scenario_pnl",
+          "remaining_years",
+          "probability_of_profit",
+          "warnings"
+        ],
+        "title": "SimulationResponse"
+      },
+      "StrategyAnalysis": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "long_call",
+              "long_put",
+              "covered_call",
+              "cash_secured_put",
+              "bull_call_spread",
+              "bear_put_spread",
+              "iron_condor",
+              "straddle",
+              "strangle"
+            ],
+            "title": "Kind"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "net_premium": {
+            "type": "number",
+            "title": "Net Premium",
+            "description": "Positive means premium paid; negative means credit"
+          },
+          "total_fees": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Total Fees"
+          },
+          "max_profit": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Profit"
+          },
+          "unlimited_profit": {
+            "type": "boolean",
+            "title": "Unlimited Profit"
+          },
+          "max_loss": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Loss"
+          },
+          "unlimited_loss": {
+            "type": "boolean",
+            "title": "Unlimited Loss"
+          },
+          "break_even_points": {
+            "items": {
+              "type": "number",
+              "minimum": 0.0
+            },
+            "type": "array",
+            "title": "Break Even Points"
+          },
+          "break_even_intervals": {
+            "items": {
+              "$ref": "#/components/schemas/BreakEvenInterval"
+            },
+            "type": "array",
+            "title": "Break Even Intervals"
+          },
+          "capital_required": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Capital Required"
+          },
+          "collateral_required": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Collateral Required"
+          },
+          "risk_reward_ratio": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Reward Ratio"
+          },
+          "payoff": {
+            "items": {
+              "$ref": "#/components/schemas/PayoffPoint"
+            },
+            "type": "array",
+            "title": "Payoff"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "currency",
+          "net_premium",
+          "total_fees",
+          "max_profit",
+          "unlimited_profit",
+          "max_loss",
+          "unlimited_loss",
+          "break_even_points",
+          "break_even_intervals",
+          "capital_required",
+          "collateral_required",
+          "risk_reward_ratio",
+          "payoff",
+          "warnings"
+        ],
+        "title": "StrategyAnalysis"
+      },
+      "StrategyLeg": {
+        "properties": {
+          "contract": {
+            "$ref": "#/components/schemas/OptionContract"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "buy",
+              "sell"
+            ],
+            "title": "Side"
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Quantity"
+          },
+          "premium": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Premium"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "contract",
+          "side",
+          "quantity",
+          "premium"
+        ],
+        "title": "StrategyLeg"
+      },
+      "StrategyRequest": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "long_call",
+              "long_put",
+              "covered_call",
+              "cash_secured_put",
+              "bull_call_spread",
+              "bear_put_spread",
+              "iron_condor",
+              "straddle",
+              "strangle"
+            ],
+            "title": "Kind"
+          },
+          "legs": {
+            "items": {
+              "$ref": "#/components/schemas/StrategyLeg"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Legs"
+          },
+          "stock_shares": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Stock Shares",
+            "default": 0
+          },
+          "stock_entry_price": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Stock Entry Price",
+            "default": 0
+          },
+          "cash_available": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Cash Available",
+            "default": 0
+          },
+          "fee_per_contract": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Fee Per Contract",
+            "default": 0
+          },
+          "stock_fee": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Stock Fee",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "legs"
+        ],
+        "title": "StrategyRequest"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}
