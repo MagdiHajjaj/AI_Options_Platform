@@ -1,9 +1,9 @@
 # AI Options Platform
 
-A new options analysis platform. The initial backend foundation includes a
-FastAPI application, environment configuration, validated option/quote/pricing
-schemas, a synthetic options chain endpoint, and tests. Financial calculations
-and live data integration come next.
+A local options research MVP with a FastAPI backend and TypeScript dashboard.
+Build and compare nine strategies, explore payoff and pre-expiry scenarios, price
+European/American options, calculate Greeks, and solve implied volatility.
+Market data is synthetic and clearly labeled.
 
 ## Repository layout
 
@@ -15,14 +15,15 @@ AI_Options_platform/
 |   |   |-- core/            # Configuration
 |   |   |-- schemas/         # Contracts, quotes, pricing inputs/outputs
 |   |   |-- providers/       # Provider interface and packaged sample data
-|   |   |-- services/        # Chain filtering and quote quality checks
-|   |   |-- domain/          # Future deterministic calculations
+|   |   |-- services/        # Chain, pricing, and strategy workflows
+|   |   |-- domain/          # Pure pricing, Greeks, IV, and payoff calculations
 |   |   `-- main.py          # Application factory
 |   |-- tests/
+|   |-- scripts/            # OpenAPI export and reference generation
 |   |-- .env.example
 |   |-- pyproject.toml
 |   `-- uv.lock
-|-- frontend/               # Reserved for the dashboard
+|-- frontend/               # TypeScript dashboard, charts, browser tests
 `-- docs/                   # Architecture and API conventions
 ```
 
@@ -33,7 +34,7 @@ Prerequisites: Python 3.12 or newer and uv. Run from the repository root:
 ```powershell
 cd backend
 uv sync --locked
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 uv run uvicorn options_platform.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
@@ -55,6 +56,25 @@ Invoke-RestMethod http://127.0.0.1:8000/api/v1/health
 The health endpoint checks process liveness only. No database, API keys, or data
 provider account is needed for this setup.
 
+## Dashboard setup
+
+Use Node.js 22.12+ or a supported newer release. Leave the backend running and
+open a second terminal at the repository root:
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+Open **http://127.0.0.1:5173**. Keep both terminals running; stop with Ctrl+C.
+If connection fails, start the backend and use Retry connection.
+
+The dashboard includes nine editable strategies, payoff/scenario charts,
+spot/time/volatility controls, up to four comparison snapshots, a pricing lab,
+and a quote explorer. The default Iron Condor has $200 max profit, $300 max loss,
+and $93/$107 break-even prices before fees, using synthetic assumptions.
+
 ## Try the options chain
 
 With the server running, open `/docs` and use **GET /api/v1/options/chains/{symbol}**
@@ -75,11 +95,8 @@ for timestamp, staleness, and provider behavior.
 
 Settings load from `backend/.env`; process environment variables take precedence.
 See `backend/.env.example`. Debug defaults to false and cross-origin access defaults
-to an empty allowlist. When a frontend exists, set its specific origin, for example:
-
-```dotenv
-OPTIONS_CORS_ORIGINS=["http://localhost:3000"]
-```
+to an empty allowlist. Vite proxies `/api` to the backend on port 8000, so no CORS
+change is needed for local development. Quote staleness defaults to 900 seconds.
 
 Secrets, virtual environments, build output, and the private planning PDF are
 ignored by Git. Never force-add the private PDF or environment secrets.
@@ -92,8 +109,30 @@ Run from `backend/`:
 uv run pytest
 uv run ruff check .
 uv run ruff format --check .
+uv build
 ```
 
-See [architecture and schema conventions](docs/architecture.md) for module
-boundaries, units, and the scope of the foundation. No pricing endpoints,
-frontend application, authentication, or live market data are implemented yet.
+From `frontend/`:
+
+```powershell
+npm run build
+npm run format:check
+npx playwright install chromium
+npm run test:e2e
+```
+
+Tests own ports 8765 and 5174. See [frontend setup](frontend/README.md) for using
+installed Chrome instead of downloading Chromium.
+
+## Scope and review
+
+A licensed market-data provider is not connected. External data caching/rate
+limits, accounts, persistence, AI, paper trading, and deployment remain future
+work. American prices/Greeks are approximate; probability is model-dependent,
+not a forecast. Discrete cash dividends, early assignment paths, and exit costs
+are not modeled.
+
+- [Architecture](docs/architecture.md)
+- [Pricing, Greeks, and IV](docs/pricing-api.md)
+- [Strategy analysis](docs/strategy-api.md)
+- [Weeks 1–2 review checklist](docs/weeks-1-2-review.md)

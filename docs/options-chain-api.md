@@ -5,7 +5,8 @@
 The current provider supports only `DEMO` (case insensitive), a fictitious
 underlying. It returns synthetic American-style calls and puts at strikes 95,
 100, and 105, expiring January 15 and February 19, 2027. No real provider or
-credentials are used. These contracts do not imply American pricing support.
+credentials are used. The pricing endpoint supports these American-style contracts
+through a CRR tree; no model price is computed by the chain endpoint itself.
 
 ## Response
 
