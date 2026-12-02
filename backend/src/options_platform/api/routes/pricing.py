@@ -3,10 +3,25 @@ from typing import Annotated
 from fastapi import APIRouter, Body, HTTPException
 
 from options_platform.domain.pricing import PricingError
-from options_platform.schemas.pricing import PricingRequest, PricingResponse
-from options_platform.services.pricing import price_option
+from options_platform.schemas.pricing import (
+    ImpliedVolatilityRequest,
+    ImpliedVolatilityResponse,
+    PricingRequest,
+    PricingResponse,
+)
+from options_platform.services.pricing import implied_volatility, price_option
 
 router = APIRouter(prefix="/options", tags=["options"])
+
+
+@router.post("/implied-volatility", response_model=ImpliedVolatilityResponse)
+def implied_vol(request: ImpliedVolatilityRequest) -> ImpliedVolatilityResponse:
+    """Solve decimal IV from a per-unit market price using the contract's pricing model."""
+    try:
+        return implied_volatility(request)
+    except PricingError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
 
 EXAMPLE = {
     "contract": {

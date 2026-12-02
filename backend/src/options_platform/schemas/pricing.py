@@ -11,15 +11,30 @@ from options_platform.schemas.options import (
 )
 
 
-class PricingRequest(Schema):
+class PricingContext(Schema):
     contract: OptionContract
     spot: PositiveNumber
     valuation_at: AwareDatetime
     time_to_expiry_years: NonnegativeNumber
     risk_free_rate: FiniteNumber
     dividend_yield: NonnegativeNumber = 0.0
-    volatility: NonnegativeNumber
     tree_steps: int = Field(default=1000, ge=50, le=2000, strict=True)
+
+
+class PricingRequest(PricingContext):
+    volatility: NonnegativeNumber
+
+
+class ImpliedVolatilityRequest(PricingContext):
+    market_price: NonnegativeNumber
+
+
+class ImpliedVolatilityResponse(Schema):
+    implied_volatility: NonnegativeNumber
+    repriced_value: NonnegativeNumber
+    absolute_error: NonnegativeNumber
+    model: str
+    warnings: list[str] = Field(default_factory=list)
 
 
 class Greeks(Schema):
@@ -33,7 +48,7 @@ class Greeks(Schema):
 class PricingResponse(Schema):
     price: NonnegativeNumber = Field(description="Model price per underlying unit")
     greeks: Greeks | None = Field(
-        default=None, description="Not calculated by this pricing release"
+        default=None, description="Null at expiration, zero volatility, or unstable numerical bumps"
     )
     model: str = Field(min_length=1)
     valuation_at: AwareDatetime

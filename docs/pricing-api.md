@@ -37,3 +37,20 @@ construction: https://github.com/lballabio/QuantLib-SWIG/blob/master/Python/exam
 
 Tests also cover tree convergence, put-call parity, early exercise, zero time,
 zero volatility, invalid requests, and model selection.
+
+## Greeks and implied volatility
+
+Pricing responses include analytical European Greeks or approximate American
+finite-difference Greeks. Delta is per unit spot change; gamma is delta change
+per unit spot; theta is per calendar day; vega and rho are per one percentage
+point of volatility/rate. Multiply each by quantity and multiplier for exposure.
+American bumps: spot 1%, volatility min(.001, sigma/2), rate .0001, time
+min(1/365, T/2). Gamma in particular is sensitive to lattice alignment. Greeks
+are null with a warning at zero time/volatility or unsupported bump boundaries.
+
+`POST /api/v1/options/implied-volatility` accepts the pricing fields with
+`market_price` replacing `volatility`. Prices must be per underlying unit. Brent's
+bracketed solver returns decimal IV, repriced value, and absolute price residual
+(at most 1e-7). Expired contracts, prices outside model bounds, unbracketable
+inputs, and non-unique American exercise-bound values return 422. The supported
+volatility ceiling is 5 (500%), further bounded by lattice numerical range.
