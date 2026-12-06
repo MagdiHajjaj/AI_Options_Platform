@@ -72,8 +72,8 @@ If connection fails, start the backend and use Retry connection.
 
 The dashboard includes nine editable strategies, payoff/scenario charts,
 spot/time/volatility controls, up to four comparison snapshots, a pricing lab,
-and a quote explorer. The default Iron Condor has $200 max profit, $300 max loss,
-and $93/$107 break-even prices before fees, using synthetic assumptions.
+and a quote explorer. The default Long Call has unlimited profit potential,
+$500 max loss, and a $105 break-even price before fees, using synthetic assumptions.
 
 For Alpaca, save paper-account credentials in `backend/.env`, restart the backend,
 and choose **Market data → Data source → Alpaca indicative → Load chain**.

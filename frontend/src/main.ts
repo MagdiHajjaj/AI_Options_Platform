@@ -286,7 +286,7 @@ async function start() {
   try {
     templates = await api<Template[]>("/strategies/templates");
     strategy = structuredClone(
-      templates.find((t) => t.request.kind === "iron_condor")!.request,
+      templates.find((t) => t.request.kind === "long_call")!.request,
     );
     $("#strategy-select").innerHTML = templates
       .map(

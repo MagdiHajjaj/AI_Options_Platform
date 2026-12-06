@@ -18,7 +18,9 @@ dashboard, and four comparison snapshots with independent saved assumptions.
 ## Manual review
 
 1. Start both servers using the root README. Open the dashboard on port 5173.
-2. Default Iron Condor: $200 max profit, $300 max loss, $93/$107 break-evens.
+2. The default is Long Call: unlimited profit potential, $500 max loss, $105 break-even.
+   Select Iron Condor for the following comparison demo: $200 max profit, $300 max loss,
+   $93/$107 break-evens.
 3. Change the first premium from 1 to 1.5 and analyze: profit becomes $150,
    loss $350. Save it, switch strategy, and save a second comparison.
 4. Move elapsed days to the full initial horizon. Scenario and expiry curves

@@ -100,6 +100,11 @@ test("all nine strategies calculate and comparison snapshots retain inputs", asy
     .getByRole("button", { name: "Strategy workspace", exact: true })
     .click();
   await expect(page.locator("#calculation-status")).toHaveText("Calculated");
+  await expect(page.locator("#strategy-select")).toHaveValue("long_call");
+  await expect(page.locator("#metrics")).toContainText("Unlimited");
+  await expect(page.locator("#metrics")).toContainText("$500.00");
+  await page.locator("#strategy-select").selectOption("iron_condor");
+  await expect(page.locator("#calculation-status")).toHaveText("Calculated");
   await expect(page.locator("#metrics")).toContainText("$200.00");
   await expect(page.locator("#metrics")).toContainText("$300.00");
   await page.getByRole("button", { name: "Save for comparison" }).click();
