@@ -230,7 +230,7 @@ test("Alpaca is the default and listed dates drive quote requests", async ({
   );
   await page.locator("#market-expiration").selectOption("2028-01-21");
   await request;
-  await expect(page.locator(".market-search")).toContainText("not live OPRA");
+  await expect(page.locator("#chain-heading")).toContainText("Alpaca indicative");
   for (const width of [390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     expect(
