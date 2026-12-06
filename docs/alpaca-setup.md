@@ -32,7 +32,13 @@ the list. Direct ticker entry still works when suggestions are unavailable.
 The backend caches Alpaca's active equity asset directory for one hour; searches
 match ticker or name. A directory match does not guarantee currently supported
 contracts, which are verified separately when the chain loads.
-Calls and puts share a strike row. Select a bid for contract details and timestamps.
+Use the Call/Put toggle to browse one contract type at a time. Strikes start in
+descending order; the strike header reverses the sort. Red bid and green ask
+buttons open contract details and timestamps, without submitting orders.
+The stock-price divider marks where the displayed price falls between strikes.
+BE uses the ask premium for a long option at expiration, excluding fees; % to BE
+is the signed percentage change from the displayed stock price. IV, Delta and
+Gamma come from the provider snapshot when available; missing values show a dash.
 The chain header shows the latest IEX stock trade and its source timestamp, fetched
 when the chain loads (not streamed). Green ITM and red OTM labels compare each
 contract's strike with that displayed stock price; equal prices show neutral ATM.

@@ -21,20 +21,33 @@ test("stock price drives opposite call and put moneyness", async ({ page }) => {
   await expect(page.locator("#chain-heading")).toContainText(
     "Synthetic reference",
   );
-  const rows = page.locator(".chain-table tbody tr");
+  const rows = page.locator(".chain-table .contract-row");
   await expect(rows).toHaveCount(3);
-  for (const row of await rows.all()) {
-    const strike = Number(
-      (await row.locator("th").innerText()).replace(/[$,]/g, ""),
-    );
-    const tags = row.locator(".moneyness");
-    await expect(tags.nth(0)).toHaveText(
-      strike < 100 ? "ITM" : strike > 100 ? "OTM" : "ATM",
-    );
-    await expect(tags.nth(1)).toHaveText(
-      strike < 100 ? "OTM" : strike > 100 ? "ITM" : "ATM",
-    );
+  for (const side of ["Call", "Put"]) {
+    await page.getByRole("button", { name: side, exact: true }).click();
+    for (const row of await rows.all()) {
+      const strike = Number(
+        (await row.locator("th").innerText()).replace(/ITM|OTM|ATM|[$,]/g, ""),
+      );
+      const expected =
+        strike === 100
+          ? "ATM"
+          : (side === "Call" ? strike < 100 : strike > 100)
+            ? "ITM"
+            : "OTM";
+      await expect(row.locator(".moneyness")).toHaveText(expected);
+    }
   }
+  await expect(page.locator(".spot-marker")).toContainText("$100.00");
+  await page.screenshot({
+    path: "test-results/chain-dark-desktop.png",
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Reverse strike sort" }).click();
+  await expect(page.locator("th[aria-sort]")).toHaveAttribute(
+    "aria-sort",
+    "ascending",
+  );
   await page.route("**/options/underlying/DEMO", (route) =>
     route.fulfill({ status: 503, json: { detail: "Unavailable" } }),
   );
@@ -43,7 +56,7 @@ test("stock price drives opposite call and put moneyness", async ({ page }) => {
   await expect(
     page.locator(".moneyness.itm, .moneyness.otm, .moneyness.atm"),
   ).toHaveCount(0);
-  await expect(page.locator(".moneyness.neutral")).toHaveCount(6);
+  await expect(page.locator(".moneyness.neutral")).toHaveCount(3);
 });
 
 test("ticker autocomplete supports company names, keyboard selection and fallback", async ({
@@ -63,7 +76,7 @@ test("ticker autocomplete supports company names, keyboard selection and fallbac
   await input.press("ArrowDown");
   await input.press("Enter");
   await expect(input).toHaveValue("DEMO");
-  await expect(page.locator("#market-result tbody tr")).toHaveCount(3);
+  await expect(page.locator("#market-result .contract-row")).toHaveCount(3);
   await expect(input).toHaveAttribute("aria-expanded", "false");
   await page.unroute("**/options/symbols?q=*");
   await page.route("**/options/symbols?q=*", (route) =>
@@ -74,7 +87,7 @@ test("ticker autocomplete supports company names, keyboard selection and fallbac
     "Suggestions unavailable",
   );
   await input.press("Enter");
-  await expect(page.locator("#market-result tbody tr")).toHaveCount(3);
+  await expect(page.locator("#market-result .contract-row")).toHaveCount(3);
 });
 
 test("all nine strategies calculate and comparison snapshots retain inputs", async ({
@@ -171,7 +184,7 @@ test("symbol search discovers expirations and pairs calls with puts", async ({
   await page.goto("/");
   await expect(page.locator("#market-expiration")).toBeHidden();
   await page.getByRole("button", { name: "Explore sample chain" }).click();
-  await expect(page.locator("#market-result tbody tr")).toHaveCount(3);
+  await expect(page.locator("#market-result .contract-row")).toHaveCount(3);
   await expect(page.locator("#chain-heading")).toContainText(
     "Synthetic sample",
   );
@@ -270,7 +283,7 @@ test("Alpaca is the default and listed dates drive quote requests", async ({
   );
   await expect(page.locator("#market-expiration")).toHaveValue("2027-01-15");
   await expect(page.locator("#market-expiration option")).toHaveCount(2);
-  await expect(page.locator("#market-result tbody tr")).toHaveCount(3);
+  await expect(page.locator("#market-result .contract-row")).toHaveCount(3);
   const request = page.waitForRequest(
     "**/options/chains/AAPL?provider=alpaca&expiration=2028-01-21",
   );

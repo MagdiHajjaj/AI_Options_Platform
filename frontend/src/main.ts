@@ -76,8 +76,8 @@ $("#app").innerHTML = `
     <section id="market" class="tab-panel">
       <div class="page-heading"><div><p class="eyebrow">Market research</p><h1>Options chain</h1><p class="subtitle">Search a symbol. Explore its available contracts.</p></div><span class="feed-label">Alpaca &middot; Indicative feed</span></div>
       <div class="market-search"><form id="market-form" class="market-form"><label>Stock or ETF symbol<input name="symbol" value="AAPL" placeholder="e.g. AAPL" maxlength="16" autocomplete="off" spellcheck="false" required></label><button class="primary" type="submit">Find options</button></form></div>
-      <div id="market-controls" hidden><div class="chain-toolbar"><div id="chain-heading"></div><label>Expiration<select id="market-expiration"></select></label></div></div>
-      <div id="market-result" aria-live="polite"><div class="chain-empty"><h2>Find your next contract</h2><p>Enter a ticker to load its nearest listed expiration.<br>Calls and puts appear together, ordered by strike.</p><button id="try-demo" type="button">Explore sample chain</button></div></div>
+      <div id="market-controls" hidden><div id="chain-heading"></div><div class="chain-toolbar"><div class="option-type-tabs" role="group" aria-label="Option type"><button type="button" data-option-type="call" aria-pressed="true">Call</button><button type="button" data-option-type="put" aria-pressed="false">Put</button></div><label class="expiry-control"><span class="sr-only">Expiration</span><select id="market-expiration"></select></label><button type="button" id="chain-strategy">Strategy builder &rarr;</button></div></div>
+      <div id="market-result" aria-live="polite"><div class="chain-empty"><h2>Find your next contract</h2><p>Enter a ticker to load its nearest listed expiration.<br>Browse calls or puts, ordered by strike.</p><button id="try-demo" type="button">Explore sample chain</button></div></div>
       <p class="market-note">USD prices per share. Standard contracts represent 100 shares.</p>
     </section>
     <footer>Options Lab · Local research workspace <span>Model values are estimates. No trading or order execution.</span></footer>
