@@ -27,6 +27,52 @@
         }
       }
     },
+    "/api/v1/options/underlying/{symbol}": {
+      "get": {
+        "tags": [
+          "options"
+        ],
+        "summary": "Underlying Price",
+        "description": "Latest IEX stock trade, or the explicitly synthetic DEMO reference price.",
+        "operationId": "underlying_price_api_v1_options_underlying__symbol__get",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 16,
+              "pattern": "^[A-Za-z0-9.^-]+$",
+              "title": "Symbol"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnderlyingPrice"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/options/symbols": {
       "get": {
         "tags": [
@@ -1495,6 +1541,46 @@
           "legs"
         ],
         "title": "StrategyRequest"
+      },
+      "UnderlyingPrice": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "price": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Price"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "alpaca_iex",
+              "synthetic_fixture"
+            ],
+            "title": "Source"
+          },
+          "is_stale": {
+            "type": "boolean",
+            "title": "Is Stale",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "symbol",
+          "price",
+          "as_of",
+          "source"
+        ],
+        "title": "UnderlyingPrice"
       },
       "ValidationError": {
         "properties": {

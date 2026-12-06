@@ -1,4 +1,4 @@
-import { api, type Chain } from "../api";
+import { api, type Chain, type StockPrice } from "../api";
 import { escapeHtml as esc, money } from "../chart";
 import { $ } from "../ui";
 import { initSymbolSearch } from "./symbol-search";
@@ -30,7 +30,28 @@ export function initMarket() {
     $("#retry-chain").addEventListener("click", () => form.requestSubmit());
   }
 
-  function render(chain: Chain) {
+  function render(chain: Chain, stock: StockPrice | null) {
+    const badge = (q: Quote) => {
+      if (!stock)
+        return '<span class="moneyness neutral" title="Stock price unavailable">N/A</span>';
+      const difference = stock.price - q.contract.strike;
+      const state =
+        Math.abs(difference) < 0.00000001
+          ? "ATM"
+          : (
+                q.contract.option_type === "call"
+                  ? difference > 0
+                  : difference < 0
+              )
+            ? "ITM"
+            : "OTM";
+      const label = {
+        ITM: "In the money",
+        OTM: "Out of the money",
+        ATM: "At the money",
+      }[state];
+      return `<span class="moneyness ${state.toLowerCase()}" title="${label} at stock price ${price(stock.price)}" aria-label="${label}">${state}</span>`;
+    };
     const strikes = new Map<number, { call?: Quote; put?: Quote }>();
     for (const quote of chain.quotes) {
       const pair = strikes.get(quote.contract.strike) ?? {};
@@ -41,10 +62,10 @@ export function initMarket() {
       if (!quote)
         return '<td>—</td><td>—</td><td class="secondary-column">—</td><td class="secondary-column">—</td>';
       const index = chain.quotes.indexOf(quote);
-      return `<td><button class="quote-button" data-quote="${index}" aria-label="${side} ${strike} details">${price(quote.bid)}</button></td><td>${price(quote.ask)}</td><td class="secondary-column">${quote.volume?.toLocaleString() ?? "—"}</td><td class="secondary-column">${quote.open_interest?.toLocaleString() ?? "—"}</td>`;
+      return `<td><button class="quote-button" data-quote="${index}" aria-label="${side} ${strike} details">${price(quote.bid)}</button>${badge(quote)}</td><td>${price(quote.ask)}</td><td class="secondary-column">${quote.volume?.toLocaleString() ?? "—"}</td><td class="secondary-column">${quote.open_interest?.toLocaleString() ?? "—"}</td>`;
     };
     $("#chain-heading").innerHTML =
-      `<h2>${esc(chain.symbol)} <span>${chain.quotes.length} contracts</span></h2><p class="small muted">${chain.is_sample ? "Synthetic sample" : "Alpaca indicative"} · ${displayDate(expiry.value)}</p>`;
+      `<h2>${esc(chain.symbol)} <span>${chain.quotes.length} contracts</span></h2><p class="small muted">${chain.is_sample ? "Synthetic sample" : "Alpaca indicative"} · ${displayDate(expiry.value)}</p><div class="underlying-price">Stock price <strong>${stock ? price(stock.price) : "Unavailable"}</strong></div>${stock ? `<p class="small muted">${stock.source === "synthetic_fixture" ? "Synthetic reference" : "Latest IEX trade"} &middot; ${esc(new Date(stock.as_of).toLocaleString())}${stock.is_stale ? " &middot; Older price" : ""}</p>` : ""}`;
     result.innerHTML = `<div class="chain-table-wrap"><table class="chain-table"><caption class="sr-only">Options chain for ${esc(chain.symbol)}</caption><thead><tr class="side-head"><th colspan="4" scope="colgroup">Calls</th><th class="strike-column" rowspan="2" scope="col">Strike</th><th colspan="4" scope="colgroup">Puts</th></tr><tr><th scope="col">Bid</th><th scope="col">Ask</th><th scope="col" class="secondary-column">Volume</th><th scope="col" class="secondary-column">Open int.</th><th scope="col">Bid</th><th scope="col">Ask</th><th scope="col" class="secondary-column">Volume</th><th scope="col" class="secondary-column">Open int.</th></tr></thead><tbody>${[
       ...strikes.entries(),
     ]
@@ -55,7 +76,7 @@ export function initMarket() {
       )
       .join(
         "",
-      )}</tbody></table></div><p class="small muted chain-hint">Select a bid to inspect the contract. “—” means no value was supplied.</p><div id="contract-detail" hidden></div><details class="feed-details"><summary>Quote timing & data quality</summary><p>Latest quote: ${esc(chain.as_of ?? "Not supplied")}</p><p>${chain.quotes.filter((q) => q.is_stale).length} of ${chain.quotes.length} contracts have stale or missing quote timestamps.</p>${(chain.warnings ?? []).map((w) => `<p>${esc(w)}</p>`).join("")}</details>`;
+      )}</tbody></table></div><p class="small muted chain-hint">Green ITM = in the money &middot; Red OTM = out of the money &middot; ATM = at the money. Based on the displayed stock price, not position profit.</p><p class="small muted chain-hint">Select a bid to inspect the contract. “—” means no value was supplied.</p><div id="contract-detail" hidden></div><details class="feed-details"><summary>Quote timing & data quality</summary><p>Latest quote: ${esc(chain.as_of ?? "Not supplied")}</p><p>${chain.quotes.filter((q) => q.is_stale).length} of ${chain.quotes.length} contracts have stale or missing quote timestamps.</p>${(chain.warnings ?? []).map((w) => `<p>${esc(w)}</p>`).join("")}</details>`;
     result
       .querySelectorAll<HTMLButtonElement>("[data-quote]")
       .forEach((button) =>
@@ -81,7 +102,11 @@ export function initMarket() {
       const chain = await api<Chain>(
         `/options/chains/${encodeURIComponent(symbol)}?provider=${provider}&expiration=${expiry.value}`,
       );
-      if (id === generation) render(chain);
+      if (id !== generation) return;
+      const stock = await api<StockPrice>(
+        `/options/underlying/${encodeURIComponent(chain.symbol)}`,
+      ).catch(() => null);
+      if (id === generation) render(chain, stock);
     } catch (error) {
       if (id === generation) fail(error);
     }

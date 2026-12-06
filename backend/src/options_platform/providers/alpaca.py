@@ -17,7 +17,7 @@ from options_platform.providers.base import (
     ProviderUnavailableError,
     SymbolNotFoundError,
 )
-from options_platform.schemas.chains import ChainSnapshot
+from options_platform.schemas.chains import ChainSnapshot, UnderlyingPrice
 from options_platform.schemas.options import OptionContract, OptionQuote
 
 
@@ -43,6 +43,7 @@ class AlpacaOptionsProvider:
         self._next_request = 0.0
         self._blocked_until = 0.0
         self._lock = Lock()
+        self._prices: OrderedDict[str, tuple[float, UnderlyingPrice]] = OrderedDict()
         self._assets: tuple[float, list[dict[str, str]]] | None = None
         self._expirations: OrderedDict[str, tuple[float, list[date]]] = OrderedDict()
         self._cache: OrderedDict[tuple[str, date | None], tuple[float, ChainSnapshot]] = (
@@ -82,6 +83,43 @@ class AlpacaOptionsProvider:
             seen.add(token)
             params = {**params, "page_token": token}
         raise ProviderCapacityError()
+
+    def get_underlying_price(self, symbol: str) -> UnderlyingPrice:
+        if not self._lock.acquire(timeout=1):
+            raise ProviderUnavailableError()
+        try:
+            cached = self._prices.get(symbol)
+            if cached and monotonic() - cached[0] < self.CACHE_SECONDS:
+                self._prices.move_to_end(symbol)
+                return cached[1].model_copy(deep=True)
+            if monotonic() < self._blocked_until:
+                raise ProviderRateLimitError()
+            with httpx.Client(
+                headers=self._headers, transport=self._transport, follow_redirects=False
+            ) as client:
+                trade = next(
+                    self._pages(
+                        client,
+                        f"https://data.alpaca.markets/v2/stocks/{symbol}/trades/latest",
+                        {"feed": "iex"},
+                        "trade",
+                        monotonic() + self.REQUEST_BUDGET_SECONDS,
+                    )
+                )
+            if not isinstance(trade, dict):
+                raise ProviderUnavailableError()
+            result = UnderlyingPrice(
+                symbol=symbol, price=trade["p"], as_of=trade["t"], source="alpaca_iex"
+            )
+            self._prices[symbol] = (monotonic(), result)
+            self._prices.move_to_end(symbol)
+            while len(self._prices) > self.MAX_CACHE_ENTRIES:
+                self._prices.popitem(last=False)
+            return result.model_copy(deep=True)
+        except (httpx.HTTPError, ValueError, TypeError, KeyError, StopIteration):
+            raise ProviderUnavailableError() from None
+        finally:
+            self._lock.release()
 
     def search_symbols(self, query: str) -> list[dict[str, str]]:
         if not self._lock.acquire(timeout=1):

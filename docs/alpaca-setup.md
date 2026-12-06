@@ -33,6 +33,15 @@ The backend caches Alpaca's active equity asset directory for one hour; searches
 match ticker or name. A directory match does not guarantee currently supported
 contracts, which are verified separately when the chain loads.
 Calls and puts share a strike row. Select a bid for contract details and timestamps.
+The chain header shows the latest IEX stock trade and its source timestamp, fetched
+when the chain loads (not streamed). Green ITM and red OTM labels compare each
+contract's strike with that displayed stock price; equal prices show neutral ATM.
+These labels describe intrinsic value, not position profit. Stock prices older than
+the configured stale threshold are marked "Older price"; their classifications
+remain relative to that historical price. If stock data is unavailable, the chain
+still loads with neutral N/A labels. DEMO uses a labeled synthetic $100 reference.
+The stock endpoint caches prices for 30 seconds across up to 16 symbols and uses
+the same provider request spacing, timeout and rate-limit controls.
 **Explore sample chain** loads deterministic DEMO data without Alpaca credentials.
 
 Discovery requests active, verified standard contracts from today through 2099-12-31,
@@ -91,6 +100,7 @@ across 12 expirations, plus 94 contracts when filtered to the nearest expiry.
 Counts change as market contracts and data change.
 
 Official references:
+- [Latest IEX stock trade](https://docs.alpaca.markets/us/reference/stocklatesttradesingle-1)
 - [Asset directory and option attributes](https://docs.alpaca.markets/us/reference/get-v2-assets-1)
 - [Option snapshots and indicative feed](https://docs.alpaca.markets/us/reference/optionchain)
 - [Paper-account contract metadata](https://docs.alpaca.markets/us/reference/get-options-contracts)

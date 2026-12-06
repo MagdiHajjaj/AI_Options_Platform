@@ -28,3 +28,5 @@ export async function api<T>(path: string, body?: unknown): Promise<T> {
   }
   return data as T;
 }
+
+export type StockPrice = components["schemas"]["UnderlyingPrice"];

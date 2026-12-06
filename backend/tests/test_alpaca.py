@@ -20,6 +20,32 @@ NOW = datetime(2026, 12, 2, 16, tzinfo=UTC)
 SYMBOL = "AAPL261204C00100000"
 
 
+def test_underlying_price_uses_iex_and_preserves_timestamp_on_cache_hit():
+    calls = []
+
+    def handler(request):
+        calls.append(request)
+        assert request.url.path == "/v2/stocks/AAPL/trades/latest"
+        assert request.url.params["feed"] == "iex"
+        return httpx.Response(200, json={"trade": {"p": 150.25, "t": NOW.isoformat()}})
+
+    adapter = provider(handler)
+    first = adapter.get_underlying_price("AAPL")
+    assert first.price == 150.25 and first.as_of == NOW
+    first.price = 1
+    assert adapter.get_underlying_price("AAPL").price == 150.25
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize(
+    "trade", [None, {}, {"p": 0, "t": NOW.isoformat()}, {"p": 100, "t": "invalid"}]
+)
+def test_missing_or_invalid_underlying_price_is_unavailable(trade):
+    adapter = provider(lambda r: httpx.Response(200, json={"trade": trade}))
+    with pytest.raises(ProviderUnavailableError):
+        adapter.get_underlying_price("AAPL")
+
+
 def test_symbol_search_ranks_tickers_matches_names_and_caches():
     calls = []
 

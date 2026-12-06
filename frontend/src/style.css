@@ -12,6 +12,35 @@
 .symbol-search {
   position: relative;
 }
+.moneyness {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.moneyness.itm {
+  color: #17603b;
+  background: #e4f3e9;
+}
+.moneyness.otm {
+  color: #a12530;
+  background: #fce9ec;
+}
+.moneyness.atm,
+.moneyness.neutral {
+  color: #465760;
+  background: #ecf0f2;
+}
+.underlying-price {
+  margin-top: 12px;
+  font-size: 14px;
+}
+.underlying-price strong {
+  font-size: 24px;
+  margin-left: 8px;
+}
 .symbol-suggestions {
   position: absolute;
   z-index: 5;

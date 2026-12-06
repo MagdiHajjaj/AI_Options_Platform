@@ -23,3 +23,11 @@ class OptionsChain(ChainSnapshot):
     evaluated_at: AwareDatetime
     stale_after_seconds: int = Field(gt=0)
     available_expirations: list[date]
+
+
+class UnderlyingPrice(Schema):
+    symbol: str
+    price: float = Field(gt=0, allow_inf_nan=False)
+    as_of: AwareDatetime
+    source: Literal["alpaca_iex", "synthetic_fixture"]
+    is_stale: bool = False

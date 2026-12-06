@@ -9,7 +9,7 @@ from options_platform.providers.base import (
     SymbolNotFoundError,
 )
 from options_platform.providers.fixture import FixtureOptionsProvider
-from options_platform.schemas.chains import OptionsChain
+from options_platform.schemas.chains import OptionsChain, UnderlyingPrice
 from options_platform.services.chains import ExpirationNotFoundError, get_options_chain
 
 router = APIRouter(prefix="/options", tags=["options"])
@@ -32,6 +32,34 @@ def get_provider(
 
 def get_now() -> datetime:
     return datetime.now(UTC)
+
+
+@router.get("/underlying/{symbol}", response_model=UnderlyingPrice)
+def underlying_price(
+    request: Request,
+    symbol: Annotated[str, Path(min_length=1, max_length=16, pattern=r"^[A-Za-z0-9.^-]+$")],
+    now: Annotated[datetime, Depends(get_now)],
+) -> UnderlyingPrice:
+    """Latest IEX stock trade, or the explicitly synthetic DEMO reference price."""
+    symbol = symbol.upper()
+    if symbol == "DEMO":
+        price = UnderlyingPrice(
+            symbol=symbol,
+            price=100,
+            as_of=datetime(2026, 12, 1, 15, tzinfo=UTC),
+            source="synthetic_fixture",
+        )
+    else:
+        provider = request.app.state.alpaca_provider
+        if provider is None:
+            raise HTTPException(503, "Stock price unavailable.")
+        try:
+            price = provider.get_underlying_price(symbol)
+        except ProviderUnavailableError as exc:
+            raise HTTPException(503, exc.public_message) from exc
+    age = (now - price.as_of).total_seconds()
+    price.is_stale = age < 0 or age > request.app.state.settings.quote_stale_after_seconds
+    return price
 
 
 @router.get("/symbols", response_model=list[dict[str, str]])

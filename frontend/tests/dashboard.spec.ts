@@ -1,5 +1,51 @@
 import { test, expect } from "@playwright/test";
 
+test.beforeEach(async ({ page }) => {
+  await page.route("**/options/underlying/AAPL", (route) =>
+    route.fulfill({
+      json: {
+        symbol: "AAPL",
+        price: 100,
+        as_of: "2026-12-01T15:00:00Z",
+        source: "alpaca_iex",
+        is_stale: true,
+      },
+    }),
+  );
+});
+
+test("stock price drives opposite call and put moneyness", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Explore sample chain" }).click();
+  await expect(page.locator(".underlying-price")).toContainText("$100.00");
+  await expect(page.locator("#chain-heading")).toContainText(
+    "Synthetic reference",
+  );
+  const rows = page.locator(".chain-table tbody tr");
+  await expect(rows).toHaveCount(3);
+  for (const row of await rows.all()) {
+    const strike = Number(
+      (await row.locator("th").innerText()).replace(/[$,]/g, ""),
+    );
+    const tags = row.locator(".moneyness");
+    await expect(tags.nth(0)).toHaveText(
+      strike < 100 ? "ITM" : strike > 100 ? "OTM" : "ATM",
+    );
+    await expect(tags.nth(1)).toHaveText(
+      strike < 100 ? "OTM" : strike > 100 ? "ITM" : "ATM",
+    );
+  }
+  await page.route("**/options/underlying/DEMO", (route) =>
+    route.fulfill({ status: 503, json: { detail: "Unavailable" } }),
+  );
+  await page.getByRole("button", { name: "Find options" }).click();
+  await expect(page.locator(".underlying-price")).toContainText("Unavailable");
+  await expect(
+    page.locator(".moneyness.itm, .moneyness.otm, .moneyness.atm"),
+  ).toHaveCount(0);
+  await expect(page.locator(".moneyness.neutral")).toHaveCount(6);
+});
+
 test("ticker autocomplete supports company names, keyboard selection and fallback", async ({
   page,
 }) => {
@@ -230,7 +276,9 @@ test("Alpaca is the default and listed dates drive quote requests", async ({
   );
   await page.locator("#market-expiration").selectOption("2028-01-21");
   await request;
-  await expect(page.locator("#chain-heading")).toContainText("Alpaca indicative");
+  await expect(page.locator("#chain-heading")).toContainText(
+    "Alpaca indicative",
+  );
   for (const width of [390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     expect(

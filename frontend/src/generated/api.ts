@@ -24,6 +24,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/options/underlying/{symbol}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Underlying Price
+     * @description Latest IEX stock trade, or the explicitly synthetic DEMO reference price.
+     */
+    get: operations["underlying_price_api_v1_options_underlying__symbol__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/options/symbols": {
     parameters: {
       query?: never;
@@ -579,6 +599,28 @@ export interface components {
        */
       stock_fee: number;
     };
+    /** UnderlyingPrice */
+    UnderlyingPrice: {
+      /** Symbol */
+      symbol: string;
+      /** Price */
+      price: number;
+      /**
+       * As Of
+       * Format: date-time
+       */
+      as_of: string;
+      /**
+       * Source
+       * @enum {string}
+       */
+      source: "alpaca_iex" | "synthetic_fixture";
+      /**
+       * Is Stale
+       * @default false
+       */
+      is_stale: boolean;
+    };
     /** ValidationError */
     ValidationError: {
       /** Location */
@@ -617,6 +659,37 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HealthResponse"];
+        };
+      };
+    };
+  };
+  underlying_price_api_v1_options_underlying__symbol__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        symbol: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UnderlyingPrice"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
