@@ -328,6 +328,9 @@ class AlpacaOptionsProvider:
             )
             if not all(isinstance(item, dict) for item in (quote, trade, bar)):
                 raise ProviderUnavailableError()
+            greeks = snapshot.get("greeks") or {}
+            if not isinstance(greeks, dict):
+                raise ProviderUnavailableError()
             contract = OptionContract(
                 underlying=symbol,
                 expiration=metadata["expiration_date"],
@@ -355,6 +358,9 @@ class AlpacaOptionsProvider:
                     last_traded_at=trade.get("t"),
                     volume_as_of=bar.get("t"),
                     open_interest_date=metadata.get("open_interest_date"),
+                    implied_volatility=snapshot.get("impliedVolatility"),
+                    delta=greeks.get("delta"),
+                    gamma=greeks.get("gamma"),
                     source="alpaca_indicative",
                     is_sample=False,
                     is_stale=False,

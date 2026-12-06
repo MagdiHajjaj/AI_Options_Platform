@@ -20,6 +20,32 @@ NOW = datetime(2026, 12, 2, 16, tzinfo=UTC)
 SYMBOL = "AAPL261204C00100000"
 
 
+def test_provider_analytics_are_preserved_when_present():
+    def handler(request):
+        if request.url.host == "paper-api.alpaca.markets":
+            return standard_handler(request)
+        return httpx.Response(
+            200,
+            json={
+                "snapshots": {
+                    SYMBOL: {
+                        **snapshot(),
+                        "impliedVolatility": 0.25,
+                        "greeks": {"delta": 0.61, "gamma": 0.034},
+                    }
+                }
+            },
+        )
+
+    quote = provider(handler).get_chain("AAPL").quotes[0]
+    assert quote.implied_volatility == 0.25
+    assert quote.delta == 0.61
+    assert quote.gamma == 0.034
+    missing = provider(standard_handler).get_chain("AAPL").quotes[0]
+    assert missing.implied_volatility is None
+    assert missing.delta is None and missing.gamma is None
+
+
 def test_underlying_price_uses_iex_and_preserves_timestamp_on_cache_hit():
     calls = []
 

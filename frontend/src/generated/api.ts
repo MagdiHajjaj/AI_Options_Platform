@@ -331,6 +331,12 @@ export interface components {
       volume_as_of?: string | null;
       /** Open Interest Date */
       open_interest_date?: string | null;
+      /** Implied Volatility */
+      implied_volatility?: number | null;
+      /** Delta */
+      delta?: number | null;
+      /** Gamma */
+      gamma?: number | null;
       /** Source */
       source: string;
       /** Is Sample */

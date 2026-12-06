@@ -45,6 +45,9 @@ class OptionQuote(Schema):
     last_traded_at: AwareDatetime | None = None
     volume_as_of: AwareDatetime | None = None
     open_interest_date: date | None = None
+    implied_volatility: NonnegativeNumber | None = None
+    delta: FiniteNumber | None = None
+    gamma: NonnegativeNumber | None = None
     source: str = Field(min_length=1)
     is_sample: bool
     is_stale: bool
