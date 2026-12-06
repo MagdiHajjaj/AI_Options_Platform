@@ -236,6 +236,7 @@ async function calculate() {
   const requestId = ++generation;
   latest = null;
   $("#save-comparison").setAttribute("disabled", "");
+  if (!strategyDatesReady) return;
   if (
     !$<HTMLFormElement>("#strategy-form").reportValidity() ||
     !$<HTMLFormElement>("#scenario-form").reportValidity()
@@ -302,15 +303,15 @@ $("#scenario-form").addEventListener("submit", (event) => {
   event.preventDefault();
   void calculate();
 });
-$("#strategy-select").addEventListener("change", () => {
+$("#strategy-select").addEventListener("change", async () => {
   invalidate();
   strategy = structuredClone(
     templates.find(
       (t) => t.request.kind === $<HTMLSelectElement>("#strategy-select").value,
     )!.request,
   );
-  legEditor();
-  void calculate();
+  await legEditor();
+  await calculate();
 });
 
 function renderComparisons() {
@@ -358,7 +359,7 @@ async function start() {
       .join("");
     $("#strategy-select").removeAttribute("disabled");
     $("#analyze-button").removeAttribute("disabled");
-    legEditor();
+    await legEditor();
     await calculate();
   } catch {
     $("#startup-error").hidden = false;
