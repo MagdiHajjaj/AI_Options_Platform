@@ -2,6 +2,7 @@ import "./style.css";
 import { api, type Simulation, type Strategy, type Template } from "./api";
 import { initPricing } from "./features/pricing";
 import { initMarket } from "./features/market";
+import { initSymbolSearch } from "./features/symbol-search";
 import { $, formNumber } from "./ui";
 import { chart, escapeHtml as esc, money } from "./chart";
 
@@ -14,12 +15,14 @@ type Snapshot = {
 };
 let latest: Snapshot | null = null;
 let generation = 0;
+let strategyDatesReady = false;
+let disposeStrategySymbols = () => {};
 let timer: ReturnType<typeof setTimeout>;
 let comparisons: { label: string; snapshot: Snapshot }[] = [];
 
 $("#app").innerHTML = `
   <header class="topbar"><a class="skip-link" href="#content">Skip to content</a><a class="brand" href="/" aria-label="Options Lab home"><span class="brand-icon">∿</span> Options<span>Lab</span></a>
-    <nav aria-label="Main navigation"><button class="nav-button" data-tab="workspace">Strategy workspace</button><button class="nav-button" data-tab="pricing">Pricing lab</button><button class="nav-button active" data-tab="market" aria-current="page">Options chain</button></nav>
+    <nav aria-label="Main navigation"><button class="nav-button active" data-tab="market" aria-current="page">Options chain</button><button class="nav-button" data-tab="workspace">Strategy workspace</button><button class="nav-button" data-tab="pricing">Pricing lab</button></nav>
     <span class="badge">Research mode</span></header>
   <main id="content">
     <section id="workspace" class="tab-panel" hidden>
@@ -97,9 +100,11 @@ document.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((button) =>
   }),
 );
 
-function legEditor() {
+async function legEditor() {
+  disposeStrategySymbols();
+  strategyDatesReady = false;
   $("#leg-editor").innerHTML = `
-    <div class="form-grid compact"><label>Symbol<input name="symbol" value="${esc(strategy.legs[0].contract.underlying)}" required></label><label>Expiration<input type="date" name="expiration" value="${esc(strategy.legs[0].contract.expiration)}" required></label></div>
+    <div class="form-grid compact"><label>Symbol<input name="symbol" value="${esc(strategy.legs[0].contract.underlying)}" autocomplete="off" required></label><label>Expiration<select name="expiration" required disabled><option value="">Loading dates...</option></select></label></div><p id="strategy-dates-status" class="small muted" role="status"></p>
     <label>Exercise style<select name="style"><option value="american" ${strategy.legs[0].contract.exercise_style === "american" ? "selected" : ""}>American</option><option value="european">European</option></select></label>
     <div class="legs">${strategy.legs
       .map(
@@ -113,6 +118,63 @@ function legEditor() {
     <div class="form-grid compact"><label>Multiplier<input name="multiplier" type="number" min="1" max="1000000" value="${strategy.legs[0].contract.multiplier}" required></label><label>Fee / contract<input name="fee" type="number" min="0" step="any" value="${strategy.fee_per_contract || 0}" required></label></div>
     ${strategy.kind === "covered_call" ? `<div class="form-grid compact"><label>Shares held<input name="shares" type="number" min="0" step="1" value="${strategy.stock_shares}" required></label><label>Stock entry price<input name="stock_entry" type="number" min=".01" step="any" value="${strategy.stock_entry_price}" required></label><label>Stock entry fee<input name="stock_fee" type="number" min="0" step="any" value="${strategy.stock_fee || 0}" required></label></div>` : ""}
     ${strategy.kind === "cash_secured_put" ? `<label>Available cash<input name="cash" type="number" min="0" step="any" value="${strategy.cash_available}" required></label>` : ""}`;
+  const form = $<HTMLFormElement>("#strategy-form");
+  const input = $<HTMLInputElement>('#strategy-form input[name="symbol"]');
+  const expiry = $<HTMLSelectElement>('#strategy-form select[name="expiration"]');
+  const status = $("#strategy-dates-status");
+  let request = 0;
+  let debounce: ReturnType<typeof setTimeout>;
+  const syncDays = () => {
+    if (!expiry.value) return;
+    const today = new Date().toISOString().slice(0, 10);
+    const days = Math.max(0, Math.round((Date.parse(expiry.value) - Date.parse(today)) / 86400000));
+    $<HTMLInputElement>('#scenario-form input[name="days"]').value = String(days);
+    $<HTMLInputElement>('#scenario-form input[name="elapsed"]').value = "0";
+    scenarioInputs();
+  };
+  async function loadDates(initial = false) {
+    clearTimeout(debounce);
+    const id = ++request;
+    const symbol = input.value.trim().toUpperCase();
+    strategyDatesReady = false;
+    expiry.disabled = true;
+    expiry.innerHTML = '<option value="">Loading dates...</option>';
+    $("#analyze-button").setAttribute("disabled", "");
+    status.textContent = "Finding available expirations...";
+    try {
+      if (!/^[A-Z0-9.^-]{1,16}$/.test(symbol)) throw new Error("Select a symbol suggestion or enter a valid ticker.");
+      const dates = await api<string[]>(`/options/expirations/${encodeURIComponent(symbol)}?provider=${symbol === "DEMO" ? "fixture" : "alpaca"}`);
+      if (id !== request || !input.isConnected) return;
+      if (!dates.length) throw new Error("No available expirations for this symbol.");
+      input.value = symbol;
+      expiry.innerHTML = dates.map(date => `<option value="${esc(date)}">${esc(date)}</option>`).join("");
+      if (initial && dates.includes(strategy.legs[0].contract.expiration)) expiry.value = strategy.legs[0].contract.expiration;
+      expiry.disabled = false;
+      strategyDatesReady = true;
+      $("#analyze-button").removeAttribute("disabled");
+      status.textContent = symbol === "DEMO" ? "Synthetic sample expirations" : "Available expirations from Alpaca";
+      if (!initial || symbol !== "DEMO") syncDays();
+    } catch (error) {
+      if (id !== request || !input.isConnected) return;
+      expiry.innerHTML = '<option value="">No dates loaded</option>';
+      status.innerHTML = `${esc(error instanceof Error ? error.message : error)} <button type="button" id="retry-strategy-dates">Retry dates</button>`;
+      $("#retry-strategy-dates").addEventListener("click", () => void loadDates());
+    }
+  }
+  const dispose = initSymbolSearch(input, form, { id: "strategy-symbol-suggestions", label: "Strategy symbol", onSelect: () => void loadDates() });
+  disposeStrategySymbols = () => { dispose(); clearTimeout(debounce); request++; };
+  input.addEventListener("input", () => {
+    request++;
+    clearTimeout(debounce);
+    strategyDatesReady = false;
+    expiry.disabled = true;
+    expiry.innerHTML = '<option value="">Select a symbol</option>';
+    $("#analyze-button").setAttribute("disabled", "");
+    status.textContent = "Select a suggestion or finish typing the ticker.";
+    debounce = setTimeout(() => void loadDates(), 500);
+  });
+  expiry.addEventListener("change", syncDays);
+  await loadDates(true);
 }
 
 function collectStrategy(): Strategy {
