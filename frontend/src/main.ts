@@ -23,7 +23,7 @@ $("#app").innerHTML = `
     <span class="badge">Research mode</span></header>
   <main id="content">
     <section id="workspace" class="tab-panel" hidden>
-      <div class="page-heading"><div><p class="eyebrow">BUILD · TEST · UNDERSTAND</p><h1>Strategy workspace</h1><p class="subtitle">Build a position and compare potential outcomes.</p></div><span class="sample-label">Synthetic DEMO data</span></div>
+      <div class="page-heading"><div><h1>Strategy workspace</h1><p class="subtitle">Build a position and compare potential outcomes.</p></div><span class="sample-label">Synthetic DEMO data</span></div>
       <div id="startup-error" class="error" role="alert" hidden></div>
       <div class="workspace-grid">
         <aside class="panel builder"><div class="panel-heading"><h2>Strategy builder</h2><span class="muted">9 strategies</span></div>
