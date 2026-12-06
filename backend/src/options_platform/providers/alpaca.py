@@ -43,6 +43,7 @@ class AlpacaOptionsProvider:
         self._next_request = 0.0
         self._blocked_until = 0.0
         self._lock = Lock()
+        self._assets: tuple[float, list[dict[str, str]]] | None = None
         self._expirations: OrderedDict[str, tuple[float, list[date]]] = OrderedDict()
         self._cache: OrderedDict[tuple[str, date | None], tuple[float, ChainSnapshot]] = (
             OrderedDict()
@@ -81,6 +82,74 @@ class AlpacaOptionsProvider:
             seen.add(token)
             params = {**params, "page_token": token}
         raise ProviderCapacityError()
+
+    def search_symbols(self, query: str) -> list[dict[str, str]]:
+        if not self._lock.acquire(timeout=1):
+            raise ProviderUnavailableError()
+        try:
+            if self._assets is None or monotonic() - self._assets[0] >= 3600:
+                if monotonic() < self._blocked_until:
+                    raise ProviderRateLimitError()
+                sleep(max(0, self._next_request - monotonic()))
+                self._next_request = monotonic() + self._min_interval
+                with httpx.Client(
+                    headers=self._headers,
+                    transport=self._transport,
+                    follow_redirects=False,
+                    timeout=10,
+                ) as client:
+                    response = client.get(
+                        "https://paper-api.alpaca.markets/v2/assets",
+                        params={
+                            "status": "active",
+                            "asset_class": "us_equity",
+                            "attributes": "has_options",
+                        },
+                    )
+                if response.status_code == 401:
+                    raise ProviderAuthenticationError()
+                if response.status_code == 403:
+                    raise ProviderEntitlementError()
+                if response.status_code == 429:
+                    self._blocked_until = monotonic() + 60
+                    raise ProviderRateLimitError()
+                if response.status_code != 200:
+                    raise ProviderUnavailableError()
+                payload = response.json()
+                if not isinstance(payload, list):
+                    raise ProviderUnavailableError()
+                assets = []
+                for item in payload:
+                    if not isinstance(item, dict):
+                        raise ProviderUnavailableError()
+                    if (
+                        isinstance(item.get("symbol"), str)
+                        and isinstance(item.get("name"), str)
+                        and item.get("status") == "active"
+                    ):
+                        assets.append({"symbol": item["symbol"], "name": item["name"]})
+                self._assets = (monotonic(), assets)
+            term = query.strip().upper()
+            if not term:
+                return []
+            matches = [
+                a
+                for a in self._assets[1]
+                if term in a["symbol"].upper() or term in a["name"].upper()
+            ]
+            matches.sort(
+                key=lambda a: (
+                    a["symbol"].upper() != term,
+                    not a["symbol"].upper().startswith(term),
+                    len(a["symbol"]),
+                    a["symbol"],
+                )
+            )
+            return [dict(a) for a in matches[:8]]
+        except (httpx.HTTPError, ValueError, TypeError, KeyError):
+            raise ProviderUnavailableError() from None
+        finally:
+            self._lock.release()
 
     def get_expirations(self, symbol: str) -> list[date]:
         if not self._lock.acquire(timeout=1):

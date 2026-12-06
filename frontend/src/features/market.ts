@@ -1,6 +1,7 @@
 import { api, type Chain } from "../api";
 import { escapeHtml as esc, money } from "../chart";
 import { $ } from "../ui";
+import { initSymbolSearch } from "./symbol-search";
 
 type Quote = Chain["quotes"][number];
 const displayDate = (value: string) =>
@@ -22,6 +23,7 @@ export function initMarket() {
   const result = $("#market-result");
   const controls = $("#market-controls");
   const expiry = $<HTMLSelectElement>("#market-expiration");
+  initSymbolSearch(input, form);
 
   function fail(error: unknown) {
     result.innerHTML = `<div class="chain-empty"><h2>Unable to load options</h2><p class="error" role="alert">${esc(error instanceof Error ? error.message : String(error))}</p><button id="retry-chain">Try again</button></div>`;

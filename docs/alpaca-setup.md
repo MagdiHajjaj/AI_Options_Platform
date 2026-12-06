@@ -26,6 +26,12 @@ Start the frontend in another terminal with `cd frontend` then `npm run dev`.
 Open http://127.0.0.1:5173 and enter a stock or ETF symbol, then click **Find options**.
 The app discovers available expirations and automatically loads the nearest one.
 Use the expiration dropdown to switch dates; no date entry is required.
+Typing a ticker or company name displays up to eight symbol suggestions.
+Click one, or use the arrow keys and Enter, to load its options. Escape dismisses
+the list. Direct ticker entry still works when suggestions are unavailable.
+The backend caches Alpaca's active equity asset directory for one hour; searches
+match ticker or name. A directory match does not guarantee currently supported
+contracts, which are verified separately when the chain loads.
 Calls and puts share a strike row. Select a bid for contract details and timestamps.
 **Explore sample chain** loads deterministic DEMO data without Alpaca credentials.
 
@@ -85,6 +91,7 @@ across 12 expirations, plus 94 contracts when filtered to the nearest expiry.
 Counts change as market contracts and data change.
 
 Official references:
+- [Asset directory and option attributes](https://docs.alpaca.markets/us/reference/get-v2-assets-1)
 - [Option snapshots and indicative feed](https://docs.alpaca.markets/us/reference/optionchain)
 - [Paper-account contract metadata](https://docs.alpaca.markets/us/reference/get-options-contracts)
 - [Feed limitations](https://docs.alpaca.markets/us/docs/historical-option-data)

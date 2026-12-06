@@ -9,6 +9,49 @@
   --border: #d8e0e4;
   --panel: #ffffff;
 }
+.symbol-search {
+  position: relative;
+}
+.symbol-suggestions {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  left: 0;
+  width: min(380px, 80vw);
+  max-height: 320px;
+  overflow-y: auto;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  box-shadow: 0 8px 24px #1f30381a;
+}
+.symbol-suggestions [role="option"] {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.symbol-suggestions [role="option"]:hover,
+.symbol-suggestions [aria-selected="true"] {
+  background: #e8f1f2;
+}
+.symbol-suggestions strong {
+  min-width: 64px;
+  color: #0d7480;
+}
+.symbol-suggestions span {
+  color: #1f3038;
+  overflow-wrap: anywhere;
+}
+.symbol-search-status {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+}
+.symbol-search-status:empty {
+  display: none;
+}
 * {
   box-sizing: border-box;
 }

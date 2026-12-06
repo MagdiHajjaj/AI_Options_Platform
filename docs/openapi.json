@@ -27,6 +27,58 @@
         }
       }
     },
+    "/api/v1/options/symbols": {
+      "get": {
+        "tags": [
+          "options"
+        ],
+        "summary": "Search Symbols",
+        "description": "Suggest stock/ETF symbols by ticker or name; contracts are checked on selection.",
+        "operationId": "search_symbols_api_v1_options_symbols_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  },
+                  "title": "Response Search Symbols Api V1 Options Symbols Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/options/expirations/{symbol}": {
       "get": {
         "tags": [

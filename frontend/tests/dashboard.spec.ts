@@ -1,5 +1,36 @@
 import { test, expect } from "@playwright/test";
 
+test("ticker autocomplete supports company names, keyboard selection and fallback", async ({
+  page,
+}) => {
+  await page.route("**/options/symbols?q=*", (route) =>
+    route.fulfill({
+      json: [{ symbol: "DEMO", name: "Synthetic sample chain" }],
+    }),
+  );
+  await page.goto("/");
+  const input = page.getByRole("combobox", { name: "Stock or ETF symbol" });
+  await input.fill("Synthetic");
+  await expect(
+    page.getByRole("option", { name: "DEMO Synthetic sample chain" }),
+  ).toBeVisible();
+  await input.press("ArrowDown");
+  await input.press("Enter");
+  await expect(input).toHaveValue("DEMO");
+  await expect(page.locator("#market-result tbody tr")).toHaveCount(3);
+  await expect(input).toHaveAttribute("aria-expanded", "false");
+  await page.unroute("**/options/symbols?q=*");
+  await page.route("**/options/symbols?q=*", (route) =>
+    route.fulfill({ status: 503, json: { detail: "Unavailable" } }),
+  );
+  await input.fill("DEMO");
+  await expect(page.locator(".symbol-search-status")).toContainText(
+    "Suggestions unavailable",
+  );
+  await input.press("Enter");
+  await expect(page.locator("#market-result tbody tr")).toHaveCount(3);
+});
+
 test("all nine strategies calculate and comparison snapshots retain inputs", async ({
   page,
 }) => {

@@ -20,6 +20,35 @@ NOW = datetime(2026, 12, 2, 16, tzinfo=UTC)
 SYMBOL = "AAPL261204C00100000"
 
 
+def test_symbol_search_ranks_tickers_matches_names_and_caches():
+    calls = []
+
+    def handler(request):
+        calls.append(request)
+        assert request.url.path == "/v2/assets"
+        assert request.url.params["attributes"] == "has_options"
+        return httpx.Response(
+            200,
+            json=[
+                {"symbol": "AAPL", "name": "Apple Inc.", "status": "active"},
+                {"symbol": "AAP", "name": "Advance Auto Parts", "status": "active"},
+                {"symbol": "OLD", "name": "Apple old", "status": "inactive"},
+            ],
+        )
+
+    adapter = provider(handler)
+    assert [a["symbol"] for a in adapter.search_symbols("aap")] == ["AAP", "AAPL"]
+    assert adapter.search_symbols("apple") == [{"symbol": "AAPL", "name": "Apple Inc."}]
+    assert adapter.search_symbols("unknown") == []
+    assert len(calls) == 1
+
+
+def test_symbol_search_authentication_is_sanitized():
+    adapter = provider(lambda r: httpx.Response(401, text="secret response"))
+    with pytest.raises(ProviderAuthenticationError):
+        adapter.search_symbols("aapl")
+
+
 def test_expiration_discovery_paginates_beyond_45_days_and_caches():
     calls = []
 

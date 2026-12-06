@@ -34,6 +34,23 @@ def get_now() -> datetime:
     return datetime.now(UTC)
 
 
+@router.get("/symbols", response_model=list[dict[str, str]])
+def search_symbols(
+    request: Request,
+    q: Annotated[str, Query(min_length=1, max_length=80)],
+) -> list[dict[str, str]]:
+    """Suggest stock/ETF symbols by ticker or name; contracts are checked on selection."""
+    if q.strip().upper() == "DEMO":
+        return [{"symbol": "DEMO", "name": "Synthetic sample chain"}]
+    provider = request.app.state.alpaca_provider
+    if provider is None:
+        raise HTTPException(503, "Symbol suggestions unavailable. Enter a ticker directly.")
+    try:
+        return provider.search_symbols(q)
+    except ProviderUnavailableError as exc:
+        raise HTTPException(503, exc.public_message) from exc
+
+
 @router.get(
     "/expirations/{symbol}",
     response_model=list[date],
