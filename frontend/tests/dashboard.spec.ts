@@ -83,11 +83,48 @@ test("ticker autocomplete supports company names, keyboard selection and fallbac
     route.fulfill({ status: 503, json: { detail: "Unavailable" } }),
   );
   await input.fill("DEMO");
-  await expect(page.locator(".symbol-search-status")).toContainText(
-    "Suggestions unavailable",
-  );
+  await expect(
+    page.locator("#market-form .symbol-search-status"),
+  ).toContainText("Suggestions unavailable");
   await input.press("Enter");
   await expect(page.locator("#market-result .contract-row")).toHaveCount(3);
+});
+
+test("strategy symbol selection loads available expirations", async ({
+  page,
+}) => {
+  await page.route("**/options/symbols?q=*", (route) =>
+    route.fulfill({ json: [{ symbol: "AAPL", name: "Apple Inc." }] }),
+  );
+  await page.route("**/options/expirations/AAPL?provider=alpaca", (route) =>
+    route.fulfill({ json: ["2027-01-15", "2027-02-19"] }),
+  );
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Strategy workspace", exact: true })
+    .click();
+  await expect(page.locator("#calculation-status")).toHaveText("Calculated");
+  const input = page.getByRole("combobox", { name: "Strategy symbol" });
+  await input.fill("Apple");
+  await page
+    .locator("#strategy-symbol-suggestions")
+    .getByRole("option")
+    .click();
+  const expiry = page.locator('#strategy-form select[name="expiration"]');
+  await expect(input).toHaveValue("AAPL");
+  await expect(expiry).toBeEnabled();
+  await expect(expiry.locator("option")).toHaveCount(2);
+  await expiry.selectOption("2027-02-19");
+  const submitted = page.waitForRequest(
+    (request) =>
+      request.url().endsWith("/strategies/simulate") &&
+      request.method() === "POST",
+  );
+  await page.getByRole("button", { name: "Analyze strategy" }).click();
+  const body = (await submitted).postDataJSON();
+  expect(body.strategy.legs[0].contract.underlying).toBe("AAPL");
+  expect(body.strategy.legs[0].contract.expiration).toBe("2027-02-19");
+  await expect(page.locator("#calculation-status")).toHaveText("Calculated");
 });
 
 test("all nine strategies calculate and comparison snapshots retain inputs", async ({
