@@ -1517,3 +1517,97 @@ input::placeholder {
 .chain-table th {
   font-variant-numeric: tabular-nums;
 }
+
+/* Shared dropdown finish, including dynamically loaded expiration fields. */
+select,
+#market select,
+#market .chain-toolbar select {
+  min-height: 44px;
+  border-radius: 14px;
+  padding: 10px 38px 10px 14px;
+  background-color: #232626;
+  border: 1px solid #414747;
+  background-position: right 14px center;
+  cursor: pointer;
+  line-height: 1.4;
+}
+select:hover:not(:disabled),
+#market select:hover:not(:disabled) {
+  background-color: #2b3030;
+  border-color: #64715a;
+}
+select:focus-visible,
+#market select:focus-visible {
+  outline: 2px solid #a5c77f;
+  outline-offset: 3px;
+  border-color: #a5c77f;
+}
+select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.symbol-suggestions,
+#market .symbol-suggestions {
+  margin-top: 8px;
+  padding: 6px;
+  border-radius: 14px;
+  border-color: #414747;
+  box-shadow: 0 12px 32px #0006;
+}
+.symbol-suggestions [role="option"] {
+  border-radius: 9px;
+}
+
+/* Style the open native picker where supported, retaining native keyboard,
+   form and mobile behavior as the fallback in other browsers. */
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+  select,
+  #market select,
+  #market .chain-toolbar select {
+    background-image: none;
+    padding-right: 14px;
+    align-items: center;
+    gap: 12px;
+  }
+  select::picker-icon {
+    color: #aeb8a6;
+    margin-left: auto;
+  }
+  select::picker(select) {
+    margin-top: 8px;
+    padding: 6px;
+    border: 1px solid #414747;
+    border-radius: 14px;
+    background: #232626;
+    color: #ededed;
+    box-shadow: 0 12px 32px #0008;
+    max-height: min(340px, 60vh);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #505950 #232626;
+  }
+  select option {
+    min-height: 40px;
+    padding: 10px 12px;
+    border-radius: 9px;
+    background: transparent;
+    color: #ededed;
+    cursor: pointer;
+  }
+  select option:hover,
+  select option:focus-visible {
+    background: #343c30;
+    outline: none;
+  }
+  select option:checked {
+    background: #303b29;
+    color: #d8eac5;
+  }
+  select option::checkmark {
+    color: #b2d28c;
+  }
+}
