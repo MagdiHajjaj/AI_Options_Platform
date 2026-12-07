@@ -1,7 +1,7 @@
 import "./style.css";
 import { api, type Simulation, type Strategy, type Template } from "./api";
 import { initPricing } from "./features/pricing";
-import { initMarket } from "./features/market";
+import { initMarket, type AskStrategyPrefill } from "./features/market";
 import { initSymbolSearch } from "./features/symbol-search";
 import { $, formNumber } from "./ui";
 import { chart, initChartHover, escapeHtml as esc, money } from "./chart";
@@ -17,6 +17,8 @@ let latest: Snapshot | null = null;
 let generation = 0;
 let strategyDatesReady = false;
 let disposeStrategySymbols = () => {};
+let strategyWorkspaceReady = false;
+let pendingAskPrefill: AskStrategyPrefill | null = null;
 let timer: ReturnType<typeof setTimeout>;
 let comparisons: { label: string; snapshot: Snapshot }[] = [];
 
@@ -385,7 +387,61 @@ $("#save-comparison").addEventListener("click", () => {
 });
 
 initPricing();
-initMarket();
+
+async function applyAskPrefill(prefill: AskStrategyPrefill) {
+  const kind = prefill.optionType === "call" ? "long_call" : "long_put";
+  const template = templates.find((item) => item.request.kind === kind);
+  if (!template) {
+    $("#strategy-error").textContent =
+      `The ${kind.replaceAll("_", " ")} strategy template is unavailable.`;
+    $("#strategy-error").hidden = false;
+    return;
+  }
+  invalidate();
+  strategy = structuredClone(template.request);
+  strategy.legs[0] = {
+    ...strategy.legs[0],
+    premium: prefill.premium,
+    quantity: 1,
+    contract: {
+      ...strategy.legs[0].contract,
+      underlying: prefill.symbol,
+      expiration: prefill.expiration,
+      option_type: prefill.optionType,
+      strike: prefill.strike,
+      exercise_style: prefill.exerciseStyle,
+      multiplier: prefill.multiplier,
+    },
+  };
+  $<HTMLSelectElement>("#strategy-select").value = kind;
+  await legEditor();
+  const today = new Date().toISOString().slice(0, 10);
+  const days = Math.max(
+    0,
+    Math.round((Date.parse(prefill.expiration) - Date.parse(today)) / 86400000),
+  );
+  if (prefill.underlyingPrice !== null) {
+    $<HTMLInputElement>('#scenario-form input[name="spot"]').value = String(
+      prefill.underlyingPrice,
+    );
+  }
+  $<HTMLInputElement>('#scenario-form input[name="days"]').value = String(days);
+  $<HTMLInputElement>('#scenario-form input[name="remaining"]').value =
+    String(days);
+  scenarioInputs();
+  await calculate();
+}
+
+function buildStrategyFromAsk(prefill: AskStrategyPrefill) {
+  $<HTMLButtonElement>('[data-tab="workspace"]').click();
+  if (!strategyWorkspaceReady) {
+    pendingAskPrefill = prefill;
+    return;
+  }
+  void applyAskPrefill(prefill);
+}
+
+initMarket(buildStrategyFromAsk);
 initChartHover($("#payoff-chart"));
 
 async function start() {
@@ -404,6 +460,12 @@ async function start() {
     $("#analyze-button").removeAttribute("disabled");
     await legEditor();
     await calculate();
+    strategyWorkspaceReady = true;
+    if (pendingAskPrefill) {
+      const prefill = pendingAskPrefill;
+      pendingAskPrefill = null;
+      await applyAskPrefill(prefill);
+    }
   } catch {
     $("#startup-error").hidden = false;
     $("#startup-error").innerHTML =

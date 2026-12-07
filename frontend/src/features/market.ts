@@ -4,6 +4,16 @@ import { $ } from "../ui";
 import { initSymbolSearch } from "./symbol-search";
 
 type Quote = Chain["quotes"][number];
+export type AskStrategyPrefill = {
+  symbol: string;
+  expiration: string;
+  optionType: "call" | "put";
+  strike: number;
+  premium: number;
+  exerciseStyle: "american" | "european";
+  multiplier: number;
+  underlyingPrice: number | null;
+};
 const displayDate = (value: string) =>
   new Date(`${value}T12:00:00Z`).toLocaleDateString("en-US", {
     month: "short",
@@ -14,7 +24,9 @@ const displayDate = (value: string) =>
 const price = (value: number | null | undefined) =>
   value == null ? "—" : money(value);
 
-export function initMarket() {
+export function initMarket(
+  onBuildStrategy: (prefill: AskStrategyPrefill) => void,
+) {
   let generation = 0;
   let symbol = "";
   let provider = "alpaca";
@@ -112,7 +124,28 @@ export function initMarket() {
           const q = chain.quotes[Number(button.dataset.quote)];
           const detail = $("#contract-detail");
           detail.hidden = false;
-          detail.innerHTML = `<div class="panel-heading"><h3>${esc(chain.symbol)} ${price(q.contract.strike)} ${esc(q.contract.option_type)} · ${displayDate(q.contract.expiration)}</h3><button id="close-contract" aria-label="Close contract details">Close</button></div><p class="small">${esc(q.contract_symbol ?? "Synthetic contract")} · ${esc(q.contract.exercise_style)} · ${q.contract.multiplier} shares</p><dl class="quote-details"><div><dt>Bid / Ask</dt><dd>${price(q.bid)} / ${price(q.ask)}</dd></div><div><dt>Last trade</dt><dd>${price(q.last)}</dd></div><div><dt>Quote time</dt><dd>${esc(q.quoted_at ?? "Not supplied")}</dd></div><div><dt>Volume observation</dt><dd>${esc(q.volume_as_of ?? "Not supplied")}</dd></div><div><dt>Open interest date</dt><dd>${esc(q.open_interest_date ?? "Not supplied")}</dd></div></dl><p class="small muted">${(q.quality_flags ?? []).map((f) => esc(f.replaceAll("_", " "))).join(" · ") || "No quality flags"}</p>`;
+          const ask = q.ask;
+          const isAsk = button.classList.contains("buy-quote");
+          const askAction = !isAsk
+            ? ""
+            : ask == null
+              ? '<p class="small muted">Ask price unavailable; this contract cannot be prefilled.</p>'
+              : '<button id="build-strategy-from-ask" class="primary" type="button">Use ask in strategy workspace</button>';
+          detail.innerHTML = `<div class="panel-heading"><h3>${esc(chain.symbol)} ${price(q.contract.strike)} ${esc(q.contract.option_type)} · ${displayDate(q.contract.expiration)}</h3><button id="close-contract" aria-label="Close contract details">Close</button></div><p class="small">${esc(q.contract_symbol ?? "Synthetic contract")} · ${esc(q.contract.exercise_style)} · ${q.contract.multiplier} shares</p><dl class="quote-details"><div><dt>Bid / Ask</dt><dd>${price(q.bid)} / ${price(q.ask)}</dd></div><div><dt>Last trade</dt><dd>${price(q.last)}</dd></div><div><dt>Quote time</dt><dd>${esc(q.quoted_at ?? "Not supplied")}</dd></div><div><dt>Volume observation</dt><dd>${esc(q.volume_as_of ?? "Not supplied")}</dd></div><div><dt>Open interest date</dt><dd>${esc(q.open_interest_date ?? "Not supplied")}</dd></div></dl><p class="small muted">${(q.quality_flags ?? []).map((f) => esc(f.replaceAll("_", " "))).join(" · ") || "No quality flags"}</p>${askAction}`;
+          if (isAsk && ask != null) {
+            $("#build-strategy-from-ask").addEventListener("click", () =>
+              onBuildStrategy({
+                symbol: chain.symbol,
+                expiration: q.contract.expiration,
+                optionType: q.contract.option_type,
+                strike: q.contract.strike,
+                premium: ask,
+                exerciseStyle: q.contract.exercise_style,
+                multiplier: q.contract.multiplier,
+                underlyingPrice: stock?.price ?? null,
+              }),
+            );
+          }
           $("#close-contract").addEventListener("click", () => {
             detail.hidden = true;
             button.focus();

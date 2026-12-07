@@ -300,6 +300,28 @@ test("symbol search discovers expirations and pairs calls with puts", async ({
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
 });
 
+test("ask details prefill the strategy workspace", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#calculation-status")).toHaveText("Calculated");
+  await page.getByRole("button", { name: "Explore sample chain" }).click();
+  await page.getByRole("button", { name: "call 100 ask details" }).click();
+  await page
+    .getByRole("button", { name: "Use ask in strategy workspace" })
+    .click();
+
+  await expect(page.locator("#strategy-select")).toHaveValue("long_call");
+  await expect(page.locator("#calculation-status")).toHaveText("Calculated");
+  await expect(page.locator('#strategy-form input[name="symbol"]')).toHaveValue(
+    "DEMO",
+  );
+  await expect(
+    page.locator('#strategy-form select[name="expiration"]'),
+  ).toHaveValue("2027-01-15");
+  await expect(page.getByLabel("Leg 1 strike")).toHaveValue("100");
+  await expect(page.getByLabel("Leg 1 premium")).toHaveValue("5.4");
+  await expect(page.getByLabel("Test stock price")).toHaveValue("100");
+});
+
 test("desktop and mobile layouts stay within viewport", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1050 });
   await page.goto("/");
