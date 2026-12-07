@@ -1519,6 +1519,39 @@ input::placeholder {
 }
 
 /* Shared dropdown finish, including dynamically loaded expiration fields. */
+input[type="datetime-local"] {
+  min-height: 44px;
+  border-radius: 14px;
+  padding: 10px 14px;
+  background: #232626;
+  border: 1px solid #414747;
+  color: #ededed;
+  color-scheme: dark;
+  line-height: 1.4;
+}
+input[type="datetime-local"]:hover:not(:disabled) {
+  background: #2b3030;
+  border-color: #64715a;
+}
+input[type="datetime-local"]:focus-visible,
+input[type="datetime-local"]:focus-within {
+  outline: 2px solid #a5c77f;
+  outline-offset: 3px;
+  border-color: #a5c77f;
+}
+input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  padding: 4px;
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0.8;
+}
+input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
+  background-color: #ffffff12;
+  opacity: 1;
+}
+input[type="datetime-local"]::-webkit-datetime-edit {
+  padding: 0;
+}
 select,
 #market select,
 #market .chain-toolbar select {
