@@ -38,7 +38,6 @@ $("#app").innerHTML = `
           <div id="strategy-error" class="error" role="alert" hidden></div>
           <div class="metrics" id="metrics"><div class="metric"><span>Results</span><strong>Loading…</strong></div></div>
           <section class="panel chart-panel"><div class="panel-heading"><h2>What if the stock price changes?</h2><span id="calculation-status" role="status">Waiting for API</span></div>
-            <p class="small muted">Hover over the chart to see your position's profit or loss. On a phone, touch the chart.</p>
             <form id="scenario-form" class="what-if-controls">
               <div class="what-if-row"><label>When?<select id="scenario-mode" name="mode"><option value="expiry">At expiration</option><option value="before">Before expiration</option></select></label><label>Test stock price ($)<input aria-label="Test stock price" name="spot" type="number" min="0.01" step="any" value="100" required></label></div>
               <input name="days" type="hidden" value="45">
