@@ -23,8 +23,14 @@ dashboard, and four comparison snapshots with independent saved assumptions.
    $93/$107 break-evens.
 3. Change the first premium from 1 to 1.5 and analyze: profit becomes $150,
    loss $350. Save it, switch strategy, and save a second comparison.
-4. Move elapsed days to the full initial horizon. Scenario and expiry curves
-   should coincide. Before expiry, adjust volatility to change scenario values.
+4. The What-if view starts at expiration with no sliders. Enter a test stock price
+   or hover/touch the chart to inspect profit/loss. With the default Long Call,
+   a $110 test price gives $500 profit. Focus the chart and use arrow keys for
+   keyboard exploration; Escape dismisses the tooltip. Choose Before expiration
+   to reveal days remaining and volatility; rates and dividends are under Advanced
+   assumptions. Set days remaining to zero to return to the expiration payoff.
+   Before-expiration hover values interpolate the displayed model curve and are
+   labeled approximate. Hovering does not submit calculations or change inputs.
 5. Covered Call requires 100 shares per standard short contract. Cash Secured
    Put must reject cash below full strike collateral plus entry fees.
 6. Pricing lab default European call: about $10.45058 per share, delta .63683,

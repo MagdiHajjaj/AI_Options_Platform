@@ -4,7 +4,7 @@ import { initPricing } from "./features/pricing";
 import { initMarket } from "./features/market";
 import { initSymbolSearch } from "./features/symbol-search";
 import { $, formNumber } from "./ui";
-import { chart, escapeHtml as esc, money } from "./chart";
+import { chart, initChartHover, escapeHtml as esc, money } from "./chart";
 
 let templates: Template[] = [];
 let strategy: Strategy;
@@ -37,19 +37,18 @@ $("#app").innerHTML = `
         <div class="results-column">
           <div id="strategy-error" class="error" role="alert" hidden></div>
           <div class="metrics" id="metrics"><div class="metric"><span>Results</span><strong>Loading…</strong></div></div>
-          <section class="panel chart-panel"><div class="panel-heading"><div><p class="eyebrow">OUTCOME EXPLORER</p><h2>Profit & loss</h2></div><span id="calculation-status" role="status">Waiting for API</span></div>
-            <div class="legend"><span class="legend-expiry">At expiration</span><span class="legend-scenario">Scenario value</span></div>
-            <div id="payoff-chart" class="chart-container"></div>
-            <div id="break-evens" class="break-evens">Break-even prices will appear here.</div>
-            <form id="scenario-form" class="scenario-controls">
-              <label>Stock price <output id="spot-value">$100</output><input aria-label="Scenario stock price" name="spot" type="range" min="40" max="160" step="1" value="100"></label>
-              <label>Days elapsed <output id="elapsed-value">0</output><input aria-label="Days elapsed" name="elapsed" type="range" min="0" max="45" step="1" value="0"></label>
-              <label>Volatility <output id="vol-value">20%</output><input aria-label="Scenario volatility" name="volatility" type="range" min="0" max="100" step="1" value="20"></label>
-              <label>Initial days to expiry<input name="days" aria-label="Initial days to expiry" type="number" min="0" max="3650" step="1" value="45" required></label>
-              <label>Interest rate (%)<input name="rate" type="number" min="-100" max="100" step=".1" value="5" required></label>
-              <label>Dividend yield (%)<input name="dividend" type="number" min="0" max="100" step=".1" value="0" required></label>
+          <section class="panel chart-panel"><div class="panel-heading"><h2>What if the stock price changes?</h2><span id="calculation-status" role="status">Waiting for API</span></div>
+            <p class="small muted">Hover over the chart to see your position's profit or loss. On a phone, touch the chart.</p>
+            <form id="scenario-form" class="what-if-controls">
+              <div class="what-if-row"><label>When?<select id="scenario-mode" name="mode"><option value="expiry">At expiration</option><option value="before">Before expiration</option></select></label><label>Test stock price ($)<input aria-label="Test stock price" name="spot" type="number" min="0.01" step="any" value="100" required></label></div>
+              <input name="days" type="hidden" value="45">
+              <fieldset id="before-expiry-controls" hidden disabled><legend>Before-expiration assumptions</legend><div class="what-if-row"><label>Days remaining<input aria-label="Days remaining" name="remaining" type="number" min="0" max="45" step="1" value="45" required><span class="input-help">0 means expiration day.</span></label><label>Expected volatility (%)<input aria-label="Expected volatility" name="volatility" type="number" min="0" max="500" step="any" value="20" required><span class="input-help">How much the stock may move, not its direction.</span></label></div><details><summary>Advanced assumptions</summary><div class="what-if-row"><label>Interest rate (%)<input name="rate" type="number" min="-100" max="100" step=".1" value="5" required></label><label>Dividend yield (%)<input name="dividend" type="number" min="0" max="100" step=".1" value="0" required></label></div></details></fieldset>
             </form>
-            <div class="scenario-summary" id="scenario-summary"></div>
+            <div class="scenario-summary" id="scenario-summary" aria-live="polite"></div>
+            <div class="legend"><span class="legend-expiry">Profit / loss at expiration</span><span class="legend-scenario" id="scenario-legend" hidden>Estimated before expiration</span></div>
+            <div id="payoff-chart" class="chart-container"></div>
+            <p class="small muted chart-axis-help">Across: stock price · Up/down: total position profit or loss, including entry costs.</p>
+            <div id="break-evens" class="break-evens">Break-even prices will appear here.</div>
             <details><summary>Model assumptions & chart data</summary><div id="assumptions"></div><div class="table-wrap" id="chart-data"></div></details>
           </section>
           <section class="panel"><div class="panel-heading"><div><p class="eyebrow">SIDE BY SIDE</p><h2>Compare strategies</h2></div><button id="save-comparison" disabled>Save for comparison</button></div>
@@ -120,16 +119,23 @@ async function legEditor() {
     ${strategy.kind === "cash_secured_put" ? `<label>Available cash<input name="cash" type="number" min="0" step="any" value="${strategy.cash_available}" required></label>` : ""}`;
   const form = $<HTMLFormElement>("#strategy-form");
   const input = $<HTMLInputElement>('#strategy-form input[name="symbol"]');
-  const expiry = $<HTMLSelectElement>('#strategy-form select[name="expiration"]');
+  const expiry = $<HTMLSelectElement>(
+    '#strategy-form select[name="expiration"]',
+  );
   const status = $("#strategy-dates-status");
   let request = 0;
   let debounce: ReturnType<typeof setTimeout>;
   const syncDays = () => {
     if (!expiry.value) return;
     const today = new Date().toISOString().slice(0, 10);
-    const days = Math.max(0, Math.round((Date.parse(expiry.value) - Date.parse(today)) / 86400000));
-    $<HTMLInputElement>('#scenario-form input[name="days"]').value = String(days);
-    $<HTMLInputElement>('#scenario-form input[name="elapsed"]').value = "0";
+    const days = Math.max(
+      0,
+      Math.round((Date.parse(expiry.value) - Date.parse(today)) / 86400000),
+    );
+    $<HTMLInputElement>('#scenario-form input[name="days"]').value =
+      String(days);
+    $<HTMLInputElement>('#scenario-form input[name="remaining"]').value =
+      String(days);
     scenarioInputs();
   };
   async function loadDates(initial = false) {
@@ -142,27 +148,48 @@ async function legEditor() {
     $("#analyze-button").setAttribute("disabled", "");
     status.textContent = "Finding available expirations...";
     try {
-      if (!/^[A-Z0-9.^-]{1,16}$/.test(symbol)) throw new Error("Select a symbol suggestion or enter a valid ticker.");
-      const dates = await api<string[]>(`/options/expirations/${encodeURIComponent(symbol)}?provider=${symbol === "DEMO" ? "fixture" : "alpaca"}`);
+      if (!/^[A-Z0-9.^-]{1,16}$/.test(symbol))
+        throw new Error("Select a symbol suggestion or enter a valid ticker.");
+      const dates = await api<string[]>(
+        `/options/expirations/${encodeURIComponent(symbol)}?provider=${symbol === "DEMO" ? "fixture" : "alpaca"}`,
+      );
       if (id !== request || !input.isConnected) return;
-      if (!dates.length) throw new Error("No available expirations for this symbol.");
+      if (!dates.length)
+        throw new Error("No available expirations for this symbol.");
       input.value = symbol;
-      expiry.innerHTML = dates.map(date => `<option value="${esc(date)}">${esc(date)}</option>`).join("");
-      if (initial && dates.includes(strategy.legs[0].contract.expiration)) expiry.value = strategy.legs[0].contract.expiration;
+      expiry.innerHTML = dates
+        .map((date) => `<option value="${esc(date)}">${esc(date)}</option>`)
+        .join("");
+      if (initial && dates.includes(strategy.legs[0].contract.expiration))
+        expiry.value = strategy.legs[0].contract.expiration;
       expiry.disabled = false;
       strategyDatesReady = true;
       $("#analyze-button").removeAttribute("disabled");
-      status.textContent = symbol === "DEMO" ? "Synthetic sample expirations" : "Available expirations from Alpaca";
+      status.textContent =
+        symbol === "DEMO"
+          ? "Synthetic sample expirations"
+          : "Available expirations from Alpaca";
       if (!initial || symbol !== "DEMO") syncDays();
     } catch (error) {
       if (id !== request || !input.isConnected) return;
       expiry.innerHTML = '<option value="">No dates loaded</option>';
       status.innerHTML = `${esc(error instanceof Error ? error.message : error)} <button type="button" id="retry-strategy-dates">Retry dates</button>`;
-      $("#retry-strategy-dates").addEventListener("click", () => void loadDates());
+      $("#retry-strategy-dates").addEventListener(
+        "click",
+        () => void loadDates(),
+      );
     }
   }
-  const dispose = initSymbolSearch(input, form, { id: "strategy-symbol-suggestions", label: "Strategy symbol", onSelect: () => void loadDates() });
-  disposeStrategySymbols = () => { dispose(); clearTimeout(debounce); request++; };
+  const dispose = initSymbolSearch(input, form, {
+    id: "strategy-symbol-suggestions",
+    label: "Strategy symbol",
+    onSelect: () => void loadDates(),
+  });
+  disposeStrategySymbols = () => {
+    dispose();
+    clearTimeout(debounce);
+    request++;
+  };
   input.addEventListener("input", () => {
     request++;
     clearTimeout(debounce);
@@ -209,26 +236,29 @@ function invalidate() {
   $("#calculation-status").textContent = "Inputs changed · recalculate";
   $("#metrics").classList.add("outdated");
   $("#payoff-chart").classList.add("outdated");
+  $("#scenario-summary").classList.add("outdated");
+  $("#payoff-chart").dispatchEvent(new Event("pointerleave"));
 }
 
 function scenarioInputs() {
   const data = new FormData($<HTMLFormElement>("#scenario-form"));
   const days = formNumber(data, "days");
-  const elapsed = Math.min(formNumber(data, "elapsed"), days);
-  const elapsedSlider = $<HTMLInputElement>("[name=elapsed]");
-  elapsedSlider.max = String(days);
-  elapsedSlider.value = String(elapsed);
+  const before = data.get("mode") === "before";
+  const remainingInput = $<HTMLInputElement>(
+    '#scenario-form [name="remaining"]',
+  );
+  remainingInput.max = String(days);
+  if (Number(remainingInput.value) > days) remainingInput.value = String(days);
+  const remaining = before ? Number(remainingInput.value) : 0;
   const values = {
     spot: formNumber(data, "spot"),
     time_to_expiry_years: days / 365,
-    elapsed_years: elapsed / 365,
-    volatility: formNumber(data, "volatility") / 100,
-    risk_free_rate: formNumber(data, "rate") / 100,
+    elapsed_years: (days - remaining) / 365,
+    volatility: before ? formNumber(data, "volatility") / 100 : 0.2,
+    risk_free_rate: before ? formNumber(data, "rate") / 100 : 0.05,
     dividend_yield: formNumber(data, "dividend") / 100,
   };
-  $("#spot-value").textContent = money(values.spot);
-  $("#elapsed-value").textContent = `${elapsed} / ${days}`;
-  $("#vol-value").textContent = `${formNumber(data, "volatility")}%`;
+  $("#scenario-legend").hidden = !before;
   return values;
 }
 
@@ -255,21 +285,30 @@ async function calculate() {
     strategy = proposed;
     latest = { result, strategy: structuredClone(proposed), assumptions };
     const a = result.analysis;
+    $("#scenario-legend").hidden = result.remaining_years <= 0;
     $("#metrics").innerHTML =
-      `<div class="metric"><span>Maximum profit</span><strong class="positive">${a.unlimited_profit ? "Unlimited" : money(a.max_profit)}</strong></div><div class="metric"><span>Maximum loss</span><strong class="negative">${money(a.max_loss)}</strong></div><div class="metric"><span>Capital estimate</span><strong>${money(a.capital_required)}</strong></div><div class="metric"><span>Probability of profit</span><strong>${(result.probability_of_profit * 100).toFixed(1)}<small>%</small></strong><span class="small">Risk-neutral model</span></div>`;
+      `<div class="metric"><span>Maximum profit</span><strong class="positive">${a.unlimited_profit ? "Unlimited" : money(a.max_profit)}</strong></div><div class="metric"><span>Maximum loss</span><strong class="negative">${money(a.max_loss)}</strong></div><div class="metric"><span>Capital estimate</span><strong>${money(a.capital_required)}</strong></div><div class="metric"><span>Break-even at expiration</span><strong class="break-even-metric">${a.break_even_points.map(money).join(" / ") || "None"}</strong></div>`;
     $("#payoff-chart").innerHTML = chart(
       a.payoff,
-      result.scenario,
+      result.remaining_years > 0 ? result.scenario : [],
       assumptions.spot,
       $("#payoff-chart").clientWidth,
     );
     $("#metrics").classList.remove("outdated");
     $("#payoff-chart").classList.remove("outdated");
+    $("#scenario-summary").classList.remove("outdated");
     $("#break-evens").textContent =
       `Break-even: ${a.break_even_points.map(money).join(" · ") || "None"}${a.break_even_intervals.length ? " · Includes zero-profit intervals (see API)" : ""} · ${money(Math.abs(a.net_premium))} ${a.net_premium >= 0 ? "debit" : "credit"} · Fees ${money(a.total_fees)}`;
     $("#scenario-summary").innerHTML =
-      `<span>At scenario spot <strong>${money(result.scenario_pnl)}</strong></span><span>Remaining <strong>${(result.remaining_years * 365).toFixed(0)} days</strong></span><span>Profit / risk <strong>${a.risk_reward_ratio?.toFixed(2) ?? "Not finite"}</strong></span>`;
-    $("#assumptions").innerHTML = [...a.warnings, ...result.warnings]
+      `<div><span>If the stock is <b>${money(assumptions.spot)}</b> ${result.remaining_years > 0 ? `with ${(result.remaining_years * 365).toFixed(0)} days remaining` : "at expiration"}</span><strong class="what-if-value ${result.scenario_pnl >= 0 ? "positive" : "negative"}">${money(Math.abs(result.scenario_pnl))} ${result.scenario_pnl > 0 ? "profit" : result.scenario_pnl < 0 ? "loss" : "— break-even"}</strong><span class="small muted">${result.remaining_years > 0 ? "Estimated position result using your assumptions." : "Total position result after entry premium and fees."}</span></div>`;
+    $("#assumptions").innerHTML = (
+      result.remaining_years > 0
+        ? [
+            `Model probability of profit: ${(result.probability_of_profit * 100).toFixed(1)}%. This is conditional on the tested stock price and remaining time, not a forecast.`,
+          ]
+        : []
+    )
+      .concat([...a.warnings, ...result.warnings])
       .map((w) => `<p class="small muted">${esc(w)}</p>`)
       .join("");
     $("#chart-data").innerHTML =
@@ -294,6 +333,10 @@ $("#strategy-form").addEventListener("submit", (event) => {
 });
 $("#strategy-form").addEventListener("input", invalidate);
 $("#scenario-form").addEventListener("input", () => {
+  const before = $<HTMLSelectElement>("#scenario-mode").value === "before";
+  const settings = $<HTMLFieldSetElement>("#before-expiry-controls");
+  settings.hidden = !before;
+  settings.disabled = !before;
   invalidate();
   scenarioInputs();
   clearTimeout(timer);
@@ -316,7 +359,7 @@ $("#strategy-select").addEventListener("change", async () => {
 
 function renderComparisons() {
   $("#comparisons").innerHTML = comparisons.length
-    ? `<div class="table-wrap"><table><caption>Saved strategy snapshots</caption><thead><tr><th>Strategy & inputs</th><th>Max profit</th><th>Max loss</th><th>Capital</th><th>Model PoP</th><th>Scenario P&L</th><th>Action</th></tr></thead><tbody>${comparisons.map(({ label, snapshot: s }, i) => `<tr><td><strong>${esc(label)}</strong><p class="small muted">Spot ${money(s.assumptions.spot)} · IV ${(s.assumptions.volatility * 100).toFixed(0)}% · ${(s.result.remaining_years * 365).toFixed(0)} days</p><details><summary>Saved legs</summary><p class="small">${s.strategy.legs.map((l) => `${esc(l.side)} ${l.quantity} ${esc(l.contract.option_type)} @ ${money(l.contract.strike)}, premium ${money(l.premium)}`).join("<br>")}</p><p class="small">Rate ${(s.assumptions.risk_free_rate * 100).toFixed(1)}% · Yield ${(s.assumptions.dividend_yield * 100).toFixed(1)}% · Fees ${money(s.result.analysis.total_fees)}</p></details></td><td>${money(s.result.analysis.max_profit)}</td><td>${money(s.result.analysis.max_loss)}</td><td>${money(s.result.analysis.capital_required)}</td><td>${(s.result.probability_of_profit * 100).toFixed(1)}%</td><td>${money(s.result.scenario_pnl)}</td><td><button data-remove="${i}" aria-label="Remove ${esc(label)}">Remove</button></td></tr>`).join("")}</tbody></table></div>`
+    ? `<div class="table-wrap"><table><caption>Saved strategy snapshots</caption><thead><tr><th>Strategy & inputs</th><th>Max profit</th><th>Max loss</th><th>Capital</th><th>Model PoP</th><th>Scenario P&L</th><th>Action</th></tr></thead><tbody>${comparisons.map(({ label, snapshot: s }, i) => `<tr><td><strong>${esc(label)}</strong><p class="small muted">Spot ${money(s.assumptions.spot)} · IV ${(s.assumptions.volatility * 100).toFixed(0)}% · ${(s.result.remaining_years * 365).toFixed(0)} days</p><details><summary>Saved legs</summary><p class="small">${s.strategy.legs.map((l) => `${esc(l.side)} ${l.quantity} ${esc(l.contract.option_type)} @ ${money(l.contract.strike)}, premium ${money(l.premium)}`).join("<br>")}</p><p class="small">Rate ${(s.assumptions.risk_free_rate * 100).toFixed(1)}% · Yield ${(s.assumptions.dividend_yield * 100).toFixed(1)}% · Fees ${money(s.result.analysis.total_fees)}</p></details></td><td>${money(s.result.analysis.max_profit)}</td><td>${money(s.result.analysis.max_loss)}</td><td>${money(s.result.analysis.capital_required)}</td><td>${s.result.remaining_years > 0 ? `${(s.result.probability_of_profit * 100).toFixed(1)}%` : "Not applicable"}</td><td>${money(s.result.scenario_pnl)}</td><td><button data-remove="${i}" aria-label="Remove ${esc(label)}">Remove</button></td></tr>`).join("")}</tbody></table></div>`
     : '<p class="empty">Your saved strategies will appear here.</p>';
   document
     .querySelectorAll<HTMLButtonElement>("[data-remove]")
@@ -344,6 +387,7 @@ $("#save-comparison").addEventListener("click", () => {
 
 initPricing();
 initMarket();
+initChartHover($("#payoff-chart"));
 
 async function start() {
   try {
@@ -376,7 +420,7 @@ window.addEventListener("resize", () => {
   if (!latest || $("#workspace").hidden) return;
   $("#payoff-chart").innerHTML = chart(
     latest.result.analysis.payoff,
-    latest.result.scenario,
+    latest.result.remaining_years > 0 ? latest.result.scenario : [],
     latest.assumptions.spot,
     $("#payoff-chart").clientWidth,
   );

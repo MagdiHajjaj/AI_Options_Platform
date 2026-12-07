@@ -1,5 +1,53 @@
 import { test, expect } from "@playwright/test";
 
+test("what-if view starts simply and chart hover explains profit and loss", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Strategy workspace", exact: true })
+    .click();
+  await expect(page.locator("#calculation-status")).toHaveText("Calculated");
+  await expect(page.locator('#scenario-form input[type="range"]')).toHaveCount(
+    0,
+  );
+  await expect(page.locator("#before-expiry-controls")).toBeHidden();
+  await expect(page.locator(".what-if-value")).toHaveText("$500.00 loss");
+  await page.getByLabel("Test stock price", { exact: true }).fill("110");
+  await expect(page.locator(".what-if-value")).toHaveText("$500.00 profit");
+  const svg = page.locator("#payoff-chart svg");
+  await svg.scrollIntoViewIfNeeded();
+  const coordinates = await svg.evaluate((element) => {
+    const chart = element as SVGSVGElement;
+    const x =
+      78 +
+      (110 / Number(chart.dataset.maxX)) *
+        (chart.viewBox.baseVal.width - 78 - 25);
+    const point = new DOMPoint(x, 100).matrixTransform(chart.getScreenCTM()!);
+    return { x: point.x, y: point.y };
+  });
+  await page.mouse.move(coordinates.x, coordinates.y);
+  await expect(page.locator(".chart-tooltip")).toContainText(
+    "Stock price $110.00",
+  );
+  await expect(page.locator(".chart-tooltip")).toContainText("$500.00 profit");
+  await svg.focus();
+  await svg.press("Home");
+  await expect(page.locator(".chart-tooltip")).toContainText("$500.00 loss");
+  await svg.press("Escape");
+  await expect(page.locator(".chart-tooltip")).toBeHidden();
+  await page.locator("#scenario-mode").selectOption("before");
+  await expect(page.locator("#before-expiry-controls")).toBeVisible();
+  await page.getByLabel("Days remaining", { exact: true }).fill("10");
+  await expect(page.locator("#scenario-summary")).toContainText(
+    "10 days remaining",
+  );
+  await expect(page.locator(".scenario-path")).toHaveCount(1);
+  await page.locator("#scenario-mode").selectOption("expiry");
+  await expect(page.locator(".what-if-value")).toHaveText("$500.00 profit");
+  await expect(page.locator(".scenario-path")).toHaveCount(0);
+});
+
 test.beforeEach(async ({ page }) => {
   await page.route("**/options/underlying/AAPL", (route) =>
     route.fulfill({
@@ -183,8 +231,11 @@ test("scenario controls, invalid collateral, and chart accessibility", async ({
     .getByRole("button", { name: "Strategy workspace", exact: true })
     .click();
   await expect(page.locator("#calculation-status")).toHaveText("Calculated");
-  await page.getByLabel("Days elapsed", { exact: true }).fill("45");
-  await expect(page.locator("#scenario-summary")).toContainText("0 days");
+  await page.locator("#scenario-mode").selectOption("before");
+  await page.getByLabel("Days remaining", { exact: true }).fill("0");
+  await expect(page.locator("#scenario-summary")).toContainText(
+    "at expiration",
+  );
   await expect(
     page.getByRole("img", { name: /Expiration payoff/ }),
   ).toBeVisible();

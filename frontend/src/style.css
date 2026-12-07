@@ -9,6 +9,97 @@
   --border: #303232;
   --panel: #191a1a;
 }
+.what-if-controls {
+  border: 0;
+  margin-bottom: 16px;
+}
+.what-if-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.what-if-row label {
+  margin-bottom: 12px;
+}
+.input-help {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 400;
+}
+#before-expiry-controls {
+  margin-top: 12px;
+  padding: 16px;
+}
+#before-expiry-controls details .what-if-row {
+  margin-top: 16px;
+}
+#scenario-summary {
+  margin: 8px 0 24px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  background: #202321;
+}
+#scenario-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#scenario-summary .what-if-value {
+  font-size: 28px;
+  line-height: 1.2;
+}
+#scenario-summary .what-if-value.positive {
+  color: var(--mint);
+  margin-left: 0;
+}
+#scenario-summary .what-if-value.negative {
+  color: #ed896d;
+  margin-left: 0;
+}
+.metric .break-even-metric {
+  font-size: 18px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.chart-container {
+  position: relative;
+}
+.chart-tooltip {
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: min(280px, 100%);
+  padding: 12px;
+  border: 1px solid #586150;
+  border-radius: 8px;
+  background: #242923;
+  color: #f1f3ee;
+  box-shadow: 0 4px 16px #0006;
+  font-size: 13px;
+}
+.chart-hover-marker line {
+  stroke: #c4d6af;
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+.chart-hover-marker circle {
+  fill: #c4d6af;
+  stroke: #141814;
+  stroke-width: 2;
+}
+.chart-axis-help {
+  margin: 0 0 12px;
+}
+@media (max-width: 500px) {
+  .what-if-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
 .symbol-search {
   position: relative;
 }

@@ -71,7 +71,8 @@ Open **http://127.0.0.1:5173**. Keep both terminals running; stop with Ctrl+C.
 If connection fails, start the backend and use Retry connection.
 
 The dashboard includes nine editable strategies, payoff/scenario charts,
-spot/time/volatility controls, up to four comparison snapshots, a pricing lab,
+an expiration-first What-if view with chart hover details, optional before-expiry
+time/volatility inputs, up to four comparison snapshots, a pricing lab,
 and a quote explorer. The default Long Call has unlimited profit potential,
 $500 max loss, and a $105 break-even price before fees, using synthetic assumptions.
 
