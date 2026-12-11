@@ -143,3 +143,51 @@ are not modeled.
 - [Pricing, Greeks, and IV](docs/pricing-api.md)
 - [Strategy analysis](docs/strategy-api.md)
 - [Weeks 1–2 review checklist](docs/weeks-1-2-review.md)
+
+## Account creation, AI builder and Strategy DNA (new)
+
+The app now includes local email/password registration, persistent SQLite research
+history, and an optional OpenAI Responses API integration. The original Options
+chain, Strategy workspace and Pricing lab remain available without an account.
+
+### Run locally on macOS/Linux
+
+Terminal 1 (from the project root):
+
+```bash
+cd backend
+uv sync --locked
+[ -f .env ] || cp .env.example .env
+uv run uvicorn options_platform.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+Terminal 2 (from the project root):
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Open http://127.0.0.1:5173 and click **Sign in** > **Create account**. Use
+**AI builder** > **Try sample parameters** > **Build & compare strategies** to
+try the deterministic pipeline without API keys. Change the sample horizon to
+80 days to see both a long call and a bull call spread from the frozen fixture.
+
+For natural-language extraction and AI explanation, edit `backend/.env`:
+
+```dotenv
+OPENAI_API_KEY=your_openai_api_key
+OPTIONS_OPENAI_MODEL=gpt-4.1-mini
+```
+
+Create an API key at https://platform.openai.com/api-keys. API usage is billed
+separately from ChatGPT subscriptions. Select a model available to your project
+that supports Structured Outputs. Restart the backend after changing `.env`.
+To research non-DEMO symbols, also configure the existing Alpaca credentials
+as described in `docs/alpaca-setup.md`.
+
+The database is created on first account use at `backend/data/options.sqlite3`
+(or `OPTIONS_DATABASE_PATH` if set). Do not commit the database or `.env`.
+See [AI integration guide](docs/ai-integration.md) for architecture, endpoints,
+limits and test instructions.

@@ -1,5 +1,6 @@
 import "./style.css";
 import { api, type Simulation, type Strategy, type Template } from "./api";
+import { aiMarkup, initAI, showWorkspaceDNA, explainWorkspaceDNA } from "./features/ai";
 import { initPricing } from "./features/pricing";
 import { initMarket, type AskStrategyPrefill } from "./features/market";
 import { initSymbolSearch } from "./features/symbol-search";
@@ -24,7 +25,7 @@ let comparisons: { label: string; snapshot: Snapshot }[] = [];
 
 $("#app").innerHTML = `
   <header class="topbar"><a class="skip-link" href="#content">Skip to content</a><a class="brand" href="/" aria-label="Options Lab home"><span class="brand-icon">∿</span> Options<span>Lab</span></a>
-    <nav aria-label="Main navigation"><button class="nav-button active" data-tab="market" aria-current="page">Options chain</button><button class="nav-button" data-tab="workspace">Strategy workspace</button><button class="nav-button" data-tab="pricing">Pricing lab</button></nav>
+    <nav aria-label="Main navigation"><button class="nav-button active" data-tab="market" aria-current="page">Options chain</button><button class="nav-button" data-tab="workspace">Strategy workspace</button><button class="nav-button" data-tab="pricing">Pricing lab</button><button class="nav-button" data-tab="ai-research">AI builder</button><button class="nav-button" id="account-nav" data-tab="account">Sign in</button></nav>
     <span class="badge">Research mode</span></header>
   <main id="content">
     <section id="workspace" class="tab-panel" hidden>
@@ -52,6 +53,7 @@ $("#app").innerHTML = `
             <div id="break-evens" class="break-evens">Break-even prices will appear here.</div>
             <details><summary>Model assumptions & chart data</summary><div id="assumptions"></div><div class="table-wrap" id="chart-data"></div></details>
           </section>
+          <section class="panel"><div class="panel-heading"><h2>Strategy DNA</h2><div class="dna-actions"><button id="workspace-dna-button" type="button" disabled>View profile</button><button id="workspace-dna-ai" type="button" disabled>AI explanation</button></div></div><p class="small muted">Risk profile at the selected stock price and full position horizon. AI explanation requires an account and API key.</p><label>Portfolio value (USD, optional)<input id="workspace-portfolio-value" type="number" min="0.01" max="1000000000000" step="any" placeholder="Enter to estimate concentration"></label><div id="workspace-dna" aria-live="polite"></div><p id="workspace-dna-summary" aria-live="polite"></p></section>
           <section class="panel"><div class="panel-heading"><div><p class="eyebrow">SIDE BY SIDE</p><h2>Compare strategies</h2></div><button id="save-comparison" disabled>Save for comparison</button></div>
             <p class="muted small">Save up to four snapshots. Each preserves its own inputs; comparisons are for this session.</p><div id="comparisons"><p class="empty">Your saved strategies will appear here.</p></div>
           </section>
@@ -83,6 +85,7 @@ $("#app").innerHTML = `
       <div id="market-result" aria-live="polite"><div class="chain-empty"><h2>Find your next contract</h2><p>Enter a ticker to load its nearest listed expiration.<br>Browse calls or puts, ordered by strike.</p><button id="try-demo" type="button">Explore sample chain</button></div></div>
       <p class="market-note">USD prices per share. Standard contracts represent 100 shares.</p>
     </section>
+    ${aiMarkup}
     <footer>Options Lab · Local research workspace <span>Model values are estimates. No trading or order execution.</span></footer>
   </main>`;
 
@@ -233,6 +236,10 @@ function collectStrategy(): Strategy {
 function invalidate() {
   generation++;
   latest = null;
+  $("#workspace-dna-button").setAttribute("disabled", "");
+  $("#workspace-dna-ai").setAttribute("disabled", "");
+  $("#workspace-dna").innerHTML = "";
+  $("#workspace-dna-summary").textContent = "";
   $("#save-comparison").setAttribute("disabled", "");
   $("#calculation-status").textContent = "Inputs changed · recalculate";
   $("#metrics").classList.add("outdated");
@@ -266,6 +273,10 @@ function scenarioInputs() {
 async function calculate() {
   const requestId = ++generation;
   latest = null;
+  $("#workspace-dna-button").setAttribute("disabled", "");
+  $("#workspace-dna-ai").setAttribute("disabled", "");
+  $("#workspace-dna").innerHTML = "";
+  $("#workspace-dna-summary").textContent = "";
   $("#save-comparison").setAttribute("disabled", "");
   if (!strategyDatesReady) return;
   if (
@@ -316,6 +327,8 @@ async function calculate() {
       `<table><caption>Scenario values, total position USD</caption><thead><tr><th>Stock price</th><th>Scenario P&L</th></tr></thead><tbody>${result.scenario.map((p) => `<tr><td>${money(p.stock_price)}</td><td>${money(p.pnl)}</td></tr>`).join("")}</tbody></table>`;
     $("#calculation-status").textContent = "Calculated";
     $("#save-comparison").removeAttribute("disabled");
+    $("#workspace-dna-button").removeAttribute("disabled");
+    $("#workspace-dna-ai").removeAttribute("disabled");
   } catch (error) {
     if (requestId !== generation) return;
     $("#strategy-error").textContent =
@@ -487,3 +500,25 @@ window.addEventListener("resize", () => {
   );
 });
 void start();
+
+initAI();
+function workspaceDNAInput() {
+  if (!latest) return null;
+  const a = latest.assumptions;
+  return {strategy: latest.strategy, spot:a.spot, days:a.time_to_expiry_years*365, volatility:a.volatility, risk_free_rate:a.risk_free_rate, dividend_yield:a.dividend_yield, portfolio_value: Number($<HTMLInputElement>("#workspace-portfolio-value").value)||null};
+}
+for (const [buttonId, targetId, run] of [["#workspace-dna-button", "#workspace-dna", showWorkspaceDNA], ["#workspace-dna-ai", "#workspace-dna-summary", explainWorkspaceDNA]] as const) {
+  const button = $<HTMLButtonElement>(buttonId);
+  button.onclick = async () => {
+    const input = workspaceDNAInput();
+    if (!input) return;
+    if (!$<HTMLInputElement>("#workspace-portfolio-value").reportValidity()) return;
+    const revision = generation;
+    const target = $(targetId);
+    const temporary = document.createElement("div");
+    button.disabled = true; target.textContent = "Calculating profile…";
+    try { await run(input, temporary); if (revision === generation) target.replaceChildren(...temporary.childNodes); }
+    catch(e) { if (revision === generation) target.textContent = e instanceof Error ? e.message : "Unable to generate profile."; }
+    finally { if (revision === generation) button.disabled = false; }
+  };
+}

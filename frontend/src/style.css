@@ -1644,3 +1644,19 @@ select:disabled {
     color: #b2d28c;
   }
 }
+
+/* Account and AI research extensions use the existing dashboard palette. */
+.ai-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.25fr); gap:20px; align-items:start; }
+#ai-prompt-form textarea { width:100%; box-sizing:border-box; padding:12px; color:inherit; background:#111212; border:1px solid var(--border); border-radius:8px; font:inherit; resize:vertical; }
+#ai-demo { margin-top:12px; }
+#ai-results, #account-content { display:grid; gap:16px; margin-top:16px; }
+.dna-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; margin:12px 0; }
+.dna-trait { padding:12px; border:1px solid var(--border); border-radius:8px; background:#202321; }
+.dna-trait strong { color:var(--mint); font-size:14px; }
+.dna-trait p { margin:7px 0 0; font-size:14px; line-height:1.5; }
+.dna-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.research-row { display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--border); }
+.research-row>div { flex:1; }
+.ai-summary { white-space:pre-wrap; }
+#account-guest { max-width:760px; }
+@media(max-width:800px){ .ai-layout { grid-template-columns:1fr; } .topbar nav { flex-wrap:wrap; } }

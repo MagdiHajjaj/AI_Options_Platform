@@ -26,3 +26,7 @@ class Settings(BaseSettings):
     alpaca_secret_key: SecretStr | None = Field(
         default=None, validation_alias="ALPACA_SECRET_KEY", repr=False
     )
+
+    database_path: str = str(BACKEND_ROOT / "data" / "options.sqlite3")
+    openai_api_key: SecretStr | None = Field(default=None, validation_alias="OPENAI_API_KEY", repr=False)
+    openai_model: str = "gpt-4.1-mini"

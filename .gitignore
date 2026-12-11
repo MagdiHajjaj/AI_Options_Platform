@@ -31,3 +31,8 @@ Thumbs.db
 
 # Private planning document
 /AI_Options_Platform_4_Week_Integration_Plan.pdf
+
+# Local account database
+/backend/data/
+*.sqlite3
+*.sqlite3-*
