@@ -178,7 +178,7 @@ For natural-language extraction and AI explanation, edit `backend/.env`:
 
 ```dotenv
 OPENAI_API_KEY=your_openai_api_key
-OPTIONS_OPENAI_MODEL=gpt-4.1-mini
+OPTIONS_OPENAI_MODEL=Your preferred model 
 ```
 
 Create an API key at https://platform.openai.com/api-keys. API usage is billed
