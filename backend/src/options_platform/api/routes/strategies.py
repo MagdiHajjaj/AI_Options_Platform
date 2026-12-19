@@ -15,7 +15,7 @@ router = APIRouter(prefix="/strategies", tags=["strategies"])
 
 @router.get("/templates")
 def templates() -> list[dict]:
-    """Nine editable strategy presets with synthetic premiums, not trading recommendations."""
+    """Eleven editable strategy presets for research with synthetic premiums."""
     return strategy_templates()
 
 

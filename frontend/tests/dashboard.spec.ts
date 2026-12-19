@@ -175,7 +175,7 @@ test("strategy symbol selection loads available expirations", async ({
   await expect(page.locator("#calculation-status")).toHaveText("Calculated");
 });
 
-test("all nine strategies calculate and comparison snapshots retain inputs", async ({
+test("all eleven strategies calculate and comparison snapshots retain inputs", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -208,6 +208,8 @@ test("all nine strategies calculate and comparison snapshots retain inputs", asy
     "cash_secured_put",
     "bull_call_spread",
     "bear_put_spread",
+    "bull_put_spread",
+    "bear_call_spread",
     "straddle",
     "strangle",
   ];

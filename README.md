@@ -1,7 +1,7 @@
 # AI Options Platform
 
 A local options research MVP with a FastAPI backend and TypeScript dashboard.
-Build and compare nine strategies, explore payoff and pre-expiry scenarios, price
+Build and compare eleven strategies, explore payoff and pre-expiry scenarios, price
 European/American options, calculate Greeks, and solve implied volatility.
 Market data can use clearly labeled synthetic fixtures or Alpaca's indicative feed.
 
@@ -70,7 +70,7 @@ npm run dev
 Open **http://127.0.0.1:5173**. Keep both terminals running; stop with Ctrl+C.
 If connection fails, start the backend and use Retry connection.
 
-The dashboard includes nine editable strategies, payoff/scenario charts,
+The dashboard includes eleven editable strategies, payoff/scenario charts,
 an expiration-first What-if view with chart hover details, optional before-expiry
 time/volatility inputs, up to four comparison snapshots, a pricing lab,
 and a quote explorer. The default Long Call has unlimited profit potential,
@@ -171,8 +171,17 @@ npm run dev
 
 Open http://127.0.0.1:5173 and click **Sign in** > **Create account**. Use
 **AI builder** > **Try sample parameters** > **Build & compare strategies** to
-try the deterministic pipeline without API keys. Change the sample horizon to
-80 days to see both a long call and a bull call spread from the frozen fixture.
+try the deterministic comparison without API keys. The frozen DEMO starts with
+$5,000 available, a $300 modeled loss limit and a moderate rise within 45 days.
+For a broader comparison, set the horizon to 80 days and the loss limit to $600.
+Switch between lower loss and higher scenario profit and rebuild to compare
+the rankings of long calls, bull call spreads and bull put spreads.
+
+The builder screens up to three expirations, then ranks eligible positions
+using your confirmed priorities. Each comparison shows the family winners,
+top six overall, scenario profit, modeled probability, score breakdown and
+maximum whole units within both limits. See the [comparison methodology](docs/ai-integration.md#ranking-version-1)
+for the scoring assumptions and model limitations.
 
 For natural-language extraction and AI explanation, edit `backend/.env`:
 

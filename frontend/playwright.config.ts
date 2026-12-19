@@ -15,6 +15,10 @@ export default defineConfig({
       command:
         "uv run --project ../backend uvicorn options_platform.main:app --host 127.0.0.1 --port 8765",
       url: "http://127.0.0.1:8765/api/v1/health",
+      env: {
+        OPTIONS_ENVIRONMENT: "test",
+        OPTIONS_DATABASE_PATH: "test-results/research.sqlite3",
+      },
       reuseExistingServer: false,
     },
     {

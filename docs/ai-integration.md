@@ -18,29 +18,109 @@
 
 ## Research workflow
 
-1. Create an account, sign in and open AI builder.
-2. Enter a research prompt or fill the parameters manually. The extraction call
-   returns a ticker, scenario price, outlook, horizon, loss cap, risk preference
-   and objective. Missing values are not silently filled by the model.
-3. Confirm or edit the inputs. A ticker, horizon, directional/volatility outlook,
-   and USD loss cap are required. Defined risk is enforced for every candidate.
-4. Fetch the nearest listed expiration and evaluate up to ten strikes of each
-   option type nearest the spot price. The search supports long calls, long puts,
-   bull call spreads, bear put spreads, iron condors, long straddles and strangles.
-   Covered calls and cash-secured puts remain in the manual workspace because the
-   AI builder does not assume stock holdings or cash collateral.
-5. Buy at quoted ask and sell at quoted bid; exclude crossed/missing two-sided
-   quotes, stale live quotes, nonstandard multipliers and non-USD contracts.
-   Frozen synthetic quotes are allowed only for DEMO and are labeled. DEMO uses
-   its December 1, 2026 reference date. The actual selected expiry is displayed.
-6. Use the existing engine to enforce the loss cap, including supplied entry
-   fees, for one contract per leg. Compare up to six eligible candidates, with
-   diversity by strategy type then proximity of strikes. This is not a ranking by
-   expected profit, and moderately bullish/bullish currently use the same search
-   family. The objective is recorded but is not an optimization function.
-7. Save the result automatically. Account > Saved research allows viewing and
-   deleting up to the 50 most recent entries. AI explanations on saved candidates
-   use the stored deterministic DNA, not a newly generated quote snapshot.
+1. Sign in and open AI builder. Describe your outlook or enter the parameters
+   manually. The optional extraction call maps the objective to a ranking preset.
+   Review the ticker, starting price, outlook, timing, scenario and budgets.
+   Changing the notes alone does not change the ranking.
+2. Confirm a ticker, horizon, outlook and maximum modeled USD loss. Available
+   capital is an optional second limit. Portfolio value only estimates concentration.
+   All candidates have defined risk. Conservative and aggressive preferences
+   adjust ranking weights within the same limits.
+3. Choose **Within** for a deadline or **Around** for approximate timing. Search
+   up to three future expirations nearest the horizon, earlier first on ties.
+   Within never searches past the deadline. Market data calls share a 45-second
+   budget. Partial results identify skipped dates. DEMO uses December 1, 2026
+   and frozen synthetic quotes. The starting price comes from the confirmed
+   assumption, the DEMO reference of $100 or the provider.
+4. Review family winners and the top six overall. Open any position for quotes,
+   score contributions, risk, break-even prices and maximum modeled size.
+   The app saves the comparison to the signed-in account. Opening it again
+   reads the stored results and restores the confirmed parameters. Rebuilding
+   creates a new snapshot. Older, unranked research remains viewable.
+
+## Scenario and eligibility
+
+The builder uses one common price target at each candidate's expiration.
+An explicit target price or signed percentage move overrides the automatic
+scenario. The reference move is `assumed annual volatility × √(horizon days / 365)`.
+Moderate direction uses half the reference move, full direction uses one
+reference move, neutral holds price constant and volatile tests both directions
+at 1.5 times the reference move. These are editable hypotheses.
+
+Bullish searches compare long calls, bull call spreads and bull put spreads.
+Bearish searches compare long puts, bear put spreads and bear call spreads.
+Neutral searches compare iron condors. Volatile searches compare long
+straddles and strangles. Covered calls and cash-secured puts stay in the
+manual workspace because holdings and collateral are unverified.
+
+Each date uses up to 40 strikes per option type, alternating nearest strikes
+around spot, targets and both ends of the reference move. Condors use at
+most 12 eligible strikes on each side of spot. The search is limited.
+Standard USD contracts must have a multiplier of 100, a positive ask and
+uncrossed two-sided quotes. Sales require positive bids. Outside DEMO,
+synthetic, missing-time and future-dated quotes are excluded.
+
+For real tickers, **Market data → Automatic** (the default `quote_mode` of
+`auto`) checks [Alpaca's US market clock](https://docs.alpaca.markets/us/reference/legacyclock)
+on each build. It selects fresh quotes while open and the latest historical
+snapshot while closed. If the clock fails, only fresh quotes are eligible.
+Stale quotes during an open session trigger a warning or an error with a
+manual snapshot option. Choose `fresh` or `snapshot` to override the clock.
+DEMO always uses its frozen fixture.
+
+The response records `requested_quote_mode` separately from the effective
+`quote_mode` and the observed `market_open` flag. Saved results show the original
+mode and Eastern timestamps. Rebuilding in Automatic checks the clock again.
+Snapshot mode uses indicative prices from the latest available data,
+up to four days old, within 30 minutes of the newest stock or option timestamp.
+An explicit starting price replaces the stock observation. The app preserves
+quoted times and stale flags and labels historical results. It evaluates
+future expirations from the research date. This is not a historical backtest.
+
+The engine buys at ask and sells at bid. Each position uses one contract
+per leg. It counts exclusions by first failed check, starting with invalid
+structures, then the entry-fee-inclusive loss limit, capital limit and
+positive scenario profit. Both volatile outcomes must be profitable and the
+lower profit drives ranking. For these option-only positions, modeled capital
+equals maximum loss. The engine rechecks the largest whole size within both
+budgets, capped at 1,000 units. This illustration excludes execution costs
+beyond entry fees and any assignment funding requirements.
+
+## Ranking version 1
+
+Each metric receives a percentile from 0 to 100 among eligible positions.
+Ties use their midpoint and a single eligible position receives 50 for each
+metric. Lower maximum loss, a smaller worst-leg relative bid/ask spread and
+a smaller absolute horizon difference score higher. Scenario return on risk
+is scenario profit divided by maximum loss. Probability integrates profitable
+expiration intervals under the risk-neutral lognormal model using actual days,
+assumed volatility, a 5% rate and zero dividend yield.
+
+| Priority | Scenario profit | Return on risk | Probability | Lower loss | Liquidity | Timing |
+|---|---:|---:|---:|---:|---:|---:|
+| Balanced | 25 | 20 | 20 | 20 | 10 | 5 |
+| Lower loss | 10 | 10 | 20 | 45 | 10 | 5 |
+| Higher scenario profit | 50 | 25 | 5 | 5 | 10 | 5 |
+| Higher modeled probability | 10 | 10 | 55 | 10 | 10 | 5 |
+
+Conservative shifts five percentage points each from profit and return on
+risk to lower loss. Aggressive shifts up to ten points from lower loss to
+profit. Weighted percentile scores measure relative fit within this search.
+They do not estimate success rates. Equal scores favor lower loss, narrower
+spreads, earlier expiry, then strategy name and ordered strikes.
+
+### API compatibility
+
+The intent accepts `available_capital`, `target_price`, `expected_move_pct`
+(in percentage points), `priority` and `horizon_mode`. Use one target override
+at a time. Legacy requests default to balanced ranking and approximate timing.
+Legacy risk values `defined_risk` and `unspecified` use balanced weights.
+The build response stores version, inputs, targets, dates, exclusions, weights
+and candidates in the existing research JSON. Candidate rank is global.
+The list contains the top six plus any additional family winners in rank order.
+Use the zero-based array index for saved explanations. Each position carries
+its own date and quotes. The top-level expiration and days describe the leading
+result, falling back to the first searched date or null.
 
 ## Strategy DNA
 

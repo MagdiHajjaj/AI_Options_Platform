@@ -9,6 +9,8 @@ def strategy_templates() -> list[dict]:
         "cash_secured_put": [("put", 95, "sell", 2)],
         "bull_call_spread": [("call", 100, "buy", 5), ("call", 110, "sell", 2)],
         "bear_put_spread": [("put", 100, "sell", 5), ("put", 110, "buy", 12)],
+        "bull_put_spread": [("put", 95, "buy", 2), ("put", 100, "sell", 4)],
+        "bear_call_spread": [("call", 100, "sell", 5), ("call", 105, "buy", 3)],
         "iron_condor": [
             ("put", 90, "buy", 1),
             ("put", 95, "sell", 2),

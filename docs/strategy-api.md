@@ -1,8 +1,14 @@
 # Strategy builder and simulation
 
-`GET /api/v1/strategies/templates` returns nine editable, synthetic presets:
+`GET /api/v1/strategies/templates` returns eleven editable synthetic presets including
 long call, long put, covered call, cash-secured put, bull call spread, bear put
-spread, iron condor, long straddle, and long strangle.
+spread, bull put spread, bear call spread, iron condor, long straddle and long strangle.
+
+The [bull put spread](https://www.optionseducation.org/strategies/all-strategies/bull-put-spread-credit-put-spread)
+buys the lower strike and sells the higher strike. The
+[bear call spread](https://www.optionseducation.org/strategies/all-strategies/bear-call-spread-credit-call-spread)
+sells the lower strike and buys the higher strike. Both templates require a
+positive entry credit smaller than the difference between strikes before fees.
 
 `POST /api/v1/strategies/analyze` accepts a preset-shaped request with option
 legs, entry premiums, contract quantities, stock holdings, cash, and entry fees.
@@ -45,7 +51,7 @@ guarantee. At zero volatility/time it evaluates the deterministic terminal price
 
 ## Validation
 
-Hand-calculated cases cover all nine presets. Additional tests check fees,
+Hand-calculated cases cover all eleven presets. Additional tests check fees,
 nonstandard multipliers, quantities, collateral, malformed spreads, unlimited
 tails, zero-profit intervals, and analytical profit probabilities. Expiration
 simulations must match the exact payoff at every plotted stock price.

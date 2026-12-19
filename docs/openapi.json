@@ -419,7 +419,7 @@
           "strategies"
         ],
         "summary": "Templates",
-        "description": "Nine editable strategy presets with synthetic premiums, not trading recommendations.",
+        "description": "Eleven editable strategy presets for research with synthetic premiums.",
         "operationId": "templates_api_v1_strategies_templates_get",
         "responses": {
           "200": {
@@ -760,7 +760,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Comparison"
+                }
               }
             }
           },
@@ -940,6 +942,16 @@
           "intent": {
             "$ref": "#/components/schemas/Intent"
           },
+          "quote_mode": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "fresh",
+              "snapshot"
+            ],
+            "title": "Quote Mode",
+            "default": "auto"
+          },
           "fee_per_contract": {
             "type": "number",
             "maximum": 100.0,
@@ -974,6 +986,333 @@
           "intent"
         ],
         "title": "BuildRequest"
+      },
+      "Candidate": {
+        "properties": {
+          "strategy": {
+            "$ref": "#/components/schemas/StrategyRequest"
+          },
+          "analysis": {
+            "$ref": "#/components/schemas/StrategyAnalysis"
+          },
+          "dna": {
+            "$ref": "#/components/schemas/RiskProfile"
+          },
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/OptionQuote"
+            },
+            "type": "array",
+            "title": "Quotes"
+          },
+          "expiration": {
+            "type": "string",
+            "format": "date",
+            "title": "Expiration"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "rank": {
+            "type": "integer",
+            "title": "Rank"
+          },
+          "family_winner": {
+            "type": "boolean",
+            "title": "Family Winner"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "percentiles": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Percentiles"
+          },
+          "scenario_pnls": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Scenario Pnls"
+          },
+          "scenario_profit": {
+            "type": "number",
+            "title": "Scenario Profit"
+          },
+          "return_on_risk": {
+            "type": "number",
+            "title": "Return On Risk"
+          },
+          "probability_of_profit": {
+            "type": "number",
+            "title": "Probability Of Profit"
+          },
+          "max_relative_spread": {
+            "type": "number",
+            "title": "Max Relative Spread"
+          },
+          "sizing": {
+            "$ref": "#/components/schemas/Sizing"
+          },
+          "rationale": {
+            "type": "string",
+            "title": "Rationale"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "strategy",
+          "analysis",
+          "dna",
+          "quotes",
+          "expiration",
+          "days",
+          "rank",
+          "family_winner",
+          "score",
+          "percentiles",
+          "scenario_pnls",
+          "scenario_profit",
+          "return_on_risk",
+          "probability_of_profit",
+          "max_relative_spread",
+          "sizing",
+          "rationale"
+        ],
+        "title": "Candidate"
+      },
+      "Comparison": {
+        "properties": {
+          "research_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Research Id"
+          },
+          "scoring_version": {
+            "type": "string",
+            "const": "v1",
+            "title": "Scoring Version"
+          },
+          "intent": {
+            "$ref": "#/components/schemas/Intent"
+          },
+          "spot": {
+            "type": "number",
+            "title": "Spot"
+          },
+          "spot_source": {
+            "type": "string",
+            "title": "Spot Source"
+          },
+          "spot_as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spot As Of"
+          },
+          "requested_quote_mode": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "fresh",
+              "snapshot"
+            ],
+            "title": "Requested Quote Mode"
+          },
+          "market_open": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Open"
+          },
+          "quote_mode": {
+            "type": "string",
+            "enum": [
+              "fresh",
+              "snapshot"
+            ],
+            "title": "Quote Mode"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "is_sample": {
+            "type": "boolean",
+            "title": "Is Sample"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "expiration": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiration"
+          },
+          "days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          },
+          "searched_expirations": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Searched Expirations"
+          },
+          "skipped_expirations": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Skipped Expirations"
+          },
+          "targets": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Targets"
+          },
+          "assumed_volatility": {
+            "type": "number",
+            "title": "Assumed Volatility"
+          },
+          "fee_per_contract": {
+            "type": "number",
+            "title": "Fee Per Contract"
+          },
+          "portfolio_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portfolio Value"
+          },
+          "weights": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Weights"
+          },
+          "quotes_excluded": {
+            "type": "integer",
+            "title": "Quotes Excluded"
+          },
+          "evaluated": {
+            "type": "integer",
+            "title": "Evaluated"
+          },
+          "excluded": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Excluded"
+          },
+          "eligible": {
+            "type": "integer",
+            "title": "Eligible"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/Candidate"
+            },
+            "type": "array",
+            "title": "Candidates"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scoring_version",
+          "intent",
+          "spot",
+          "spot_source",
+          "spot_as_of",
+          "requested_quote_mode",
+          "market_open",
+          "quote_mode",
+          "source",
+          "is_sample",
+          "as_of",
+          "expiration",
+          "days",
+          "searched_expirations",
+          "skipped_expirations",
+          "targets",
+          "assumed_volatility",
+          "fee_per_contract",
+          "portfolio_value",
+          "weights",
+          "quotes_excluded",
+          "evaluated",
+          "excluded",
+          "eligible",
+          "warnings",
+          "candidates"
+        ],
+        "title": "Comparison"
       },
       "Credentials": {
         "properties": {
@@ -1243,7 +1582,7 @@
               {
                 "type": "number",
                 "maximum": 1000000000.0,
-                "exclusiveMinimum": 0.0
+                "minimum": 1e-06
               },
               {
                 "type": "null"
@@ -1299,9 +1638,71 @@
             "type": "string",
             "enum": [
               "defined_risk",
-              "unspecified"
+              "unspecified",
+              "conservative",
+              "balanced",
+              "aggressive"
             ],
             "title": "Risk Preference"
+          },
+          "available_capital": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Capital"
+          },
+          "target_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Price"
+          },
+          "expected_move_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000.0,
+                "minimum": -100.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Move Pct"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "balanced",
+              "lower_loss",
+              "scenario_profit",
+              "probability"
+            ],
+            "title": "Priority",
+            "default": "balanced"
+          },
+          "horizon_mode": {
+            "type": "string",
+            "enum": [
+              "within",
+              "around"
+            ],
+            "title": "Horizon Mode",
+            "default": "around"
           }
         },
         "additionalProperties": false,
@@ -1836,6 +2237,51 @@
         ],
         "title": "Prompt"
       },
+      "RiskProfile": {
+        "properties": {
+          "traits": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Traits"
+          },
+          "greeks": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Greeks"
+          },
+          "assumptions": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Assumptions"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "traits",
+          "greeks",
+          "assumptions",
+          "notes"
+        ],
+        "title": "RiskProfile"
+      },
       "SimulationRequest": {
         "properties": {
           "strategy": {
@@ -1956,6 +2402,35 @@
         ],
         "title": "SimulationResponse"
       },
+      "Sizing": {
+        "properties": {
+          "max_units": {
+            "type": "integer",
+            "title": "Max Units"
+          },
+          "capital_required": {
+            "type": "number",
+            "title": "Capital Required"
+          },
+          "max_loss": {
+            "type": "number",
+            "title": "Max Loss"
+          },
+          "scenario_profit": {
+            "type": "number",
+            "title": "Scenario Profit"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "max_units",
+          "capital_required",
+          "max_loss",
+          "scenario_profit"
+        ],
+        "title": "Sizing"
+      },
       "StrategyAnalysis": {
         "properties": {
           "kind": {
@@ -1967,6 +2442,8 @@
               "cash_secured_put",
               "bull_call_spread",
               "bear_put_spread",
+              "bull_put_spread",
+              "bear_call_spread",
               "iron_condor",
               "straddle",
               "strangle"
@@ -2138,6 +2615,8 @@
               "cash_secured_put",
               "bull_call_spread",
               "bear_put_spread",
+              "bull_put_spread",
+              "bear_call_spread",
               "iron_condor",
               "straddle",
               "strangle"

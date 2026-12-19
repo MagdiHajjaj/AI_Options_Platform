@@ -17,6 +17,8 @@ StrategyKind = Literal[
     "cash_secured_put",
     "bull_call_spread",
     "bear_put_spread",
+    "bull_put_spread",
+    "bear_call_spread",
     "iron_condor",
     "straddle",
     "strangle",
@@ -73,6 +75,8 @@ class StrategyRequest(Schema):
             "cash_secured_put": [("put", "sell")],
             "bull_call_spread": [("call", "buy"), ("call", "sell")],
             "bear_put_spread": [("put", "sell"), ("put", "buy")],
+            "bull_put_spread": [("put", "buy"), ("put", "sell")],
+            "bear_call_spread": [("call", "sell"), ("call", "buy")],
             "iron_condor": [("put", "buy"), ("put", "sell"), ("call", "sell"), ("call", "buy")],
             "straddle": [("call", "buy"), ("put", "buy")],
             "strangle": [("put", "buy"), ("call", "buy")],
@@ -82,9 +86,13 @@ class StrategyRequest(Schema):
         strikes = [leg.contract.strike for leg in ordered]
         if self.kind == "straddle" and strikes[0] != strikes[1]:
             raise ValueError("A straddle requires equal strikes")
-        if self.kind in {"bull_call_spread", "bear_put_spread", "iron_condor", "strangle"}:
+        if self.kind.endswith("_spread") or self.kind in {"iron_condor", "strangle"}:
             if any(a >= b for a, b in zip(strikes, strikes[1:])):
                 raise ValueError("This strategy requires strictly increasing strikes")
+        if self.kind in {"bull_put_spread", "bear_call_spread"}:
+            credit = sum(leg.premium * (1 if leg.side == "sell" else -1) for leg in ordered)
+            if not 0 < credit < strikes[1] - strikes[0]:
+                raise ValueError("Credit must be positive and smaller than the spread width")
         if self.kind == "covered_call":
             if self.stock_shares != first.quantity * first.contract.multiplier:
                 raise ValueError("Covered calls require shares covering every short contract")

@@ -153,7 +153,7 @@ export interface paths {
     };
     /**
      * Templates
-     * @description Nine editable strategy presets with synthetic premiums, not trading recommendations.
+     * @description Eleven editable strategy presets for research with synthetic premiums.
      */
     get: operations["templates_api_v1_strategies_templates_get"];
     put?: never;
@@ -198,6 +198,193 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/auth/register": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Register */
+    post: operations["register_api_v1_auth_register_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/login": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Login */
+    post: operations["login_api_v1_auth_login_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/me": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Me */
+    get: operations["me_api_v1_auth_me_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/logout": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Logout */
+    post: operations["logout_api_v1_auth_logout_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/research": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** History */
+    get: operations["history_api_v1_research_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/research/{research_id}/delete": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Delete Research */
+    post: operations["delete_research_api_v1_research__research_id__delete_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/ai/parse": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Parse */
+    post: operations["parse_api_v1_ai_parse_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/ai/build": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Build */
+    post: operations["build_api_v1_ai_build_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/strategies/dna": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Strategy Dna */
+    post: operations["strategy_dna_api_v1_strategies_dna_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/ai/explain": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Explain */
+    post: operations["explain_api_v1_ai_explain_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/research/{research_id}/explain/{candidate_index}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Explain Candidate */
+    post: operations["explain_candidate_api_v1_research__research_id__explain__candidate_index__post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -208,6 +395,164 @@ export interface components {
       lower: number;
       /** Upper */
       upper: number | null;
+    };
+    /** BuildRequest */
+    BuildRequest: {
+      intent: components["schemas"]["Intent"];
+      /**
+       * Quote Mode
+       * @default auto
+       * @enum {string}
+       */
+      quote_mode: "auto" | "fresh" | "snapshot";
+      /**
+       * Fee Per Contract
+       * @default 0
+       */
+      fee_per_contract: number;
+      /**
+       * Assumed Volatility
+       * @default 0.25
+       */
+      assumed_volatility: number;
+      /** Portfolio Value */
+      portfolio_value?: number | null;
+    };
+    /** Candidate */
+    Candidate: {
+      strategy: components["schemas"]["StrategyRequest"];
+      analysis: components["schemas"]["StrategyAnalysis"];
+      dna: components["schemas"]["RiskProfile"];
+      /** Quotes */
+      quotes: components["schemas"]["OptionQuote"][];
+      /**
+       * Expiration
+       * Format: date
+       */
+      expiration: string;
+      /** Days */
+      days: number;
+      /** Rank */
+      rank: number;
+      /** Family Winner */
+      family_winner: boolean;
+      /** Score */
+      score: number;
+      /** Percentiles */
+      percentiles: {
+        [key: string]: number;
+      };
+      /** Scenario Pnls */
+      scenario_pnls: number[];
+      /** Scenario Profit */
+      scenario_profit: number;
+      /** Return On Risk */
+      return_on_risk: number;
+      /** Probability Of Profit */
+      probability_of_profit: number;
+      /** Max Relative Spread */
+      max_relative_spread: number;
+      sizing: components["schemas"]["Sizing"];
+      /** Rationale */
+      rationale: string;
+    };
+    /** Comparison */
+    Comparison: {
+      /** Research Id */
+      research_id?: number | null;
+      /**
+       * Scoring Version
+       * @constant
+       */
+      scoring_version: "v1";
+      intent: components["schemas"]["Intent"];
+      /** Spot */
+      spot: number;
+      /** Spot Source */
+      spot_source: string;
+      /** Spot As Of */
+      spot_as_of: string | null;
+      /**
+       * Requested Quote Mode
+       * @enum {string}
+       */
+      requested_quote_mode: "auto" | "fresh" | "snapshot";
+      /** Market Open */
+      market_open: boolean | null;
+      /**
+       * Quote Mode
+       * @enum {string}
+       */
+      quote_mode: "fresh" | "snapshot";
+      /** Source */
+      source: string;
+      /** Is Sample */
+      is_sample: boolean;
+      /** As Of */
+      as_of: string | null;
+      /** Expiration */
+      expiration: string | null;
+      /** Days */
+      days: number | null;
+      /** Searched Expirations */
+      searched_expirations: string[];
+      /** Skipped Expirations */
+      skipped_expirations: string[];
+      /** Targets */
+      targets: number[];
+      /** Assumed Volatility */
+      assumed_volatility: number;
+      /** Fee Per Contract */
+      fee_per_contract: number;
+      /** Portfolio Value */
+      portfolio_value: number | null;
+      /** Weights */
+      weights: {
+        [key: string]: number;
+      };
+      /** Quotes Excluded */
+      quotes_excluded: number;
+      /** Evaluated */
+      evaluated: number;
+      /** Excluded */
+      excluded: {
+        [key: string]: number;
+      };
+      /** Eligible */
+      eligible: number;
+      /** Warnings */
+      warnings: string[];
+      /** Candidates */
+      candidates: components["schemas"]["Candidate"][];
+    };
+    /** Credentials */
+    Credentials: {
+      /** Email */
+      email: string;
+      /** Password */
+      password: string;
+    };
+    /** DNARequest */
+    DNARequest: {
+      strategy: components["schemas"]["StrategyRequest"];
+      /** Spot */
+      spot: number;
+      /** Days */
+      days: number;
+      /** Volatility */
+      volatility: number;
+      /**
+       * Risk Free Rate
+       * @default 0.05
+       */
+      risk_free_rate: number;
+      /**
+       * Dividend Yield
+       * @default 0
+       */
+      dividend_yield: number;
+      /** Portfolio Value */
+      portfolio_value?: number | null;
     };
     /**
      * ExerciseStyle
@@ -289,6 +634,59 @@ export interface components {
       model: string;
       /** Warnings */
       warnings?: string[];
+    };
+    /** Intent */
+    Intent: {
+      /** Symbol */
+      symbol: string | null;
+      /** Current Price */
+      current_price: number | null;
+      /**
+       * Outlook
+       * @enum {string}
+       */
+      outlook:
+        | "bullish"
+        | "moderately_bullish"
+        | "bearish"
+        | "moderately_bearish"
+        | "neutral"
+        | "volatile"
+        | "unspecified";
+      /** Horizon Days */
+      horizon_days: number | null;
+      /** Max Loss */
+      max_loss: number | null;
+      /** Objective */
+      objective: string;
+      /**
+       * Risk Preference
+       * @enum {string}
+       */
+      risk_preference:
+        | "defined_risk"
+        | "unspecified"
+        | "conservative"
+        | "balanced"
+        | "aggressive";
+      /** Available Capital */
+      available_capital?: number | null;
+      /** Target Price */
+      target_price?: number | null;
+      /** Expected Move Pct */
+      expected_move_pct?: number | null;
+      /**
+       * Priority
+       * @default balanced
+       * @enum {string}
+       */
+      priority: "balanced" | "lower_loss" | "scenario_profit" | "probability";
+      /**
+       * Horizon Mode
+       * @default around
+       * @enum {string}
+       */
+      horizon_mode: "within" | "around";
     };
     /** OptionContract */
     OptionContract: {
@@ -448,6 +846,28 @@ export interface components {
       /** Tree Steps */
       tree_steps?: number | null;
     };
+    /** Prompt */
+    Prompt: {
+      /** Prompt */
+      prompt: string;
+    };
+    /** RiskProfile */
+    RiskProfile: {
+      /** Traits */
+      traits: {
+        [key: string]: string;
+      };
+      /** Greeks */
+      greeks: {
+        [key: string]: number;
+      } | null;
+      /** Assumptions */
+      assumptions: {
+        [key: string]: number;
+      };
+      /** Notes */
+      notes: string;
+    };
     /** SimulationRequest */
     SimulationRequest: {
       strategy: components["schemas"]["StrategyRequest"];
@@ -500,6 +920,17 @@ export interface components {
       /** Warnings */
       warnings: string[];
     };
+    /** Sizing */
+    Sizing: {
+      /** Max Units */
+      max_units: number;
+      /** Capital Required */
+      capital_required: number;
+      /** Max Loss */
+      max_loss: number;
+      /** Scenario Profit */
+      scenario_profit: number;
+    };
     /** StrategyAnalysis */
     StrategyAnalysis: {
       /**
@@ -513,6 +944,8 @@ export interface components {
         | "cash_secured_put"
         | "bull_call_spread"
         | "bear_put_spread"
+        | "bull_put_spread"
+        | "bear_call_spread"
         | "iron_condor"
         | "straddle"
         | "strangle";
@@ -574,6 +1007,8 @@ export interface components {
         | "cash_secured_put"
         | "bull_call_spread"
         | "bear_put_spread"
+        | "bull_put_spread"
+        | "bear_call_spread"
         | "iron_condor"
         | "straddle"
         | "strangle";
@@ -972,6 +1407,327 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SimulationResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  register_api_v1_auth_register_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Credentials"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  login_api_v1_auth_login_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Credentials"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  me_api_v1_auth_me_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+    };
+  };
+  logout_api_v1_auth_logout_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+    };
+  };
+  history_api_v1_research_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+    };
+  };
+  delete_research_api_v1_research__research_id__delete_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        research_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  parse_api_v1_ai_parse_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Prompt"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Intent"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  build_api_v1_ai_build_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BuildRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Comparison"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  strategy_dna_api_v1_strategies_dna_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DNARequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  explain_api_v1_ai_explain_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DNARequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  explain_candidate_api_v1_research__research_id__explain__candidate_index__post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        research_id: number;
+        candidate_index: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
         };
       };
       /** @description Validation Error */

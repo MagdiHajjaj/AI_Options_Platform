@@ -32,7 +32,7 @@ $("#app").innerHTML = `
       <div class="page-heading"><div><h1>Strategy workspace</h1><p class="subtitle">Build a position and compare potential outcomes.</p></div><span class="sample-label">Synthetic DEMO data</span></div>
       <div id="startup-error" class="error" role="alert" hidden></div>
       <div class="workspace-grid">
-        <aside class="panel builder"><div class="panel-heading"><h2>Strategy builder</h2><span class="muted">9 strategies</span></div>
+        <aside class="panel builder"><div class="panel-heading"><h2>Strategy builder</h2><span class="muted">11 strategies</span></div>
           <label>Strategy<select id="strategy-select" disabled><option>Loading strategies…</option></select></label>
           <form id="strategy-form"><div id="leg-editor"></div><button class="primary full" type="submit" id="analyze-button" disabled>Analyze strategy</button></form>
           <p class="small muted">Premiums are editable entry assumptions, not live quotes. Values include position size and entry fees.</p>

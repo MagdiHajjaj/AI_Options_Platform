@@ -27,12 +27,14 @@ TEMPLATES = {item["request"]["kind"]: item["request"] for item in strategy_templ
         ("cash_secured_put", 200, 9300, [93]),
         ("bull_call_spread", 700, 300, [103]),
         ("bear_put_spread", 300, 700, [103]),
+        ("bull_put_spread", 200, 300, [98]),
+        ("bear_call_spread", 200, 300, [102]),
         ("iron_condor", 200, 300, [93, 107]),
         ("straddle", None, 900, [91, 109]),
         ("strangle", None, 500, [90, 110]),
     ],
 )
-def test_nine_hand_calculated_reference_strategies(kind, profit, loss, breaks):
+def test_hand_calculated_reference_strategies(kind, profit, loss, breaks):
     result = analyze_strategy(StrategyRequest(**TEMPLATES[kind]))
     assert result.max_profit == profit
     assert result.max_loss == loss
@@ -42,6 +44,16 @@ def test_nine_hand_calculated_reference_strategies(kind, profit, loss, breaks):
     position = position_from(StrategyRequest(**TEMPLATES[kind]))
     for root in breaks:
         assert expiry_pnl(position, root) == pytest.approx(0)
+
+
+@pytest.mark.parametrize("kind", ["bull_put_spread", "bear_call_spread"])
+def test_credit_spread_rejects_debit_or_excess_credit(kind):
+    data = deepcopy(TEMPLATES[kind])
+    short = next(leg for leg in data["legs"] if leg["side"] == "sell")
+    for premium in (0, 12):
+        short["premium"] = premium
+        with pytest.raises(ValueError, match="Credit must be positive"):
+            StrategyRequest(**data)
 
 
 def test_quantities_multipliers_and_fees():
@@ -154,7 +166,7 @@ def test_preexpiry_has_time_value_and_probability_bounds():
 
 def test_strategy_endpoints(client):
     response = client.get("/api/v1/strategies/templates")
-    assert len(response.json()) == 9
+    assert len(response.json()) == 11
     for request in TEMPLATES.values():
         assert client.post("/api/v1/strategies/analyze", json=request).status_code == 200
     response = client.post("/api/v1/strategies/simulate", json=simulation().model_dump(mode="json"))

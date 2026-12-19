@@ -63,7 +63,8 @@ def test_structured_ai_response_mock(tmp_path,monkeypatch):
         c.post('/api/v1/auth/register',json=CREDS)
         res=c.post('/api/v1/ai/parse',json={'prompt':'Moderately bullish on DEMO, $500 risk'})
         assert res.status_code==200
-        assert res.json()==INTENT
+        assert res.json()=={**INTENT, 'priority':'balanced','horizon_mode':'around',
+                            'available_capital':None,'expected_move_pct':None,'target_price':None}
 
 
 def test_missing_key_and_risk_cap(tmp_path):
@@ -75,4 +76,7 @@ def test_missing_key_and_risk_cap(tmp_path):
         assert r.status_code==200 and r.json()['candidates']==[]
         r=c.post('/api/v1/ai/build',json={'intent':{**INTENT,'horizon_days':80},'portfolio_value':10000})
         assert r.status_code==200
-        assert {x['strategy']['kind'] for x in r.json()['candidates']}=={'long_call','bull_call_spread'}
+        assert {x['strategy']['kind'] for x in r.json()['candidates']}=={'bull_put_spread','bull_call_spread'}
+        assert r.json()['excluded']['scenario'] > 0
+        r=c.post('/api/v1/ai/build',json={'intent':{**INTENT,'horizon_days':80,'outlook':'bullish'}})
+        assert 'long_call' in {x['strategy']['kind'] for x in r.json()['candidates']}

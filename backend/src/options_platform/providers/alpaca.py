@@ -1,6 +1,8 @@
 """Read-only Alpaca indicative data; no order or account mutation endpoints."""
 
 from collections import OrderedDict
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import UTC, date, datetime, timedelta
 from threading import Lock
 from time import monotonic, sleep
@@ -19,6 +21,18 @@ from options_platform.providers.base import (
 )
 from options_platform.schemas.chains import ChainSnapshot, UnderlyingPrice
 from options_platform.schemas.options import OptionContract, OptionQuote
+
+_research_deadline: ContextVar[float | None] = ContextVar("research_deadline", default=None)
+
+
+@contextmanager
+def research_budget(deadline: float):
+    """Share a retrieval deadline across calls in this request only."""
+    token = _research_deadline.set(deadline)
+    try:
+        yield
+    finally:
+        _research_deadline.reset(token)
 
 
 class AlpacaOptionsProvider:
@@ -51,6 +65,7 @@ class AlpacaOptionsProvider:
         )
 
     def _pages(self, client: httpx.Client, url: str, params: dict, key: str, deadline: float):
+        deadline = min(deadline, _research_deadline.get() or deadline)
         seen = set()
         for _ in range(self.MAX_PAGES):
             wait = max(0, self._next_request - monotonic())
@@ -83,6 +98,33 @@ class AlpacaOptionsProvider:
             seen.add(token)
             params = {**params, "page_token": token}
         raise ProviderCapacityError()
+
+    def is_market_open(self) -> bool:
+        """Read the US market clock once per automatic comparison, even at session changes."""
+        if not self._lock.acquire(timeout=1):
+            raise ProviderUnavailableError()
+        try:
+            if monotonic() < self._blocked_until:
+                raise ProviderRateLimitError()
+            with httpx.Client(
+                headers=self._headers, transport=self._transport, follow_redirects=False
+            ) as client:
+                is_open = next(
+                    self._pages(
+                        client,
+                        "https://paper-api.alpaca.markets/v2/clock",
+                        {},
+                        "is_open",
+                        monotonic() + 5,
+                    )
+                )
+            if not isinstance(is_open, bool):
+                raise ProviderUnavailableError()
+            return is_open
+        except (httpx.HTTPError, ValueError, TypeError, StopIteration):
+            raise ProviderUnavailableError() from None
+        finally:
+            self._lock.release()
 
     def get_underlying_price(self, symbol: str) -> UnderlyingPrice:
         if not self._lock.acquire(timeout=1):
