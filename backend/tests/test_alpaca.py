@@ -20,6 +20,22 @@ NOW = datetime(2026, 12, 2, 16, tzinfo=UTC)
 SYMBOL = "AAPL261204C00100000"
 
 
+def test_clock_checks_each_session_and_rejects_invalid_flags():
+    flags = iter([True, False, "false", None])
+
+    def handler(request):
+        assert request.url.path == "/v2/clock"
+        assert request.url.host == "paper-api.alpaca.markets"
+        return httpx.Response(200, json={"is_open": next(flags)})
+
+    adapter = provider(handler)
+    assert adapter.is_market_open() is True
+    assert adapter.is_market_open() is False
+    for _ in range(2):
+        with pytest.raises(ProviderUnavailableError):
+            adapter.is_market_open()
+
+
 def test_provider_analytics_are_preserved_when_present():
     def handler(request):
         if request.url.host == "paper-api.alpaca.markets":

@@ -135,6 +135,14 @@ class Market:
         self.dates = [self.now.date() + timedelta(days=d) for d in (14, 27, 35, 45, 46)]
         self.failed = set()
         self.calls = []
+        self.open = True
+        self.clock_calls = 0
+
+    def is_market_open(self):
+        self.clock_calls += 1
+        if self.open is None:
+            raise ProviderUnavailableError()
+        return self.open
 
     def get_underlying_price(self, symbol):
         return UnderlyingPrice(symbol=symbol, price=100, as_of=self.now, source="alpaca_iex")
@@ -176,7 +184,53 @@ class Market:
         )
 
 
-def test_snapshot_is_opt_in_and_keeps_stale_flags():
+def test_auto_mode_resolves_each_build_and_manual_modes_skip_clock():
+    market = Market()
+    body = request(symbol="TSLA", current_price=None)
+
+    def build():
+        return retrieve_comparison(body, market, datetime.now(UTC), monotonic() + 45, 900)
+
+    assert body.quote_mode == "auto"
+    result = build()
+    assert result.market_open is True and result.quote_mode == "fresh"
+    assert result.requested_quote_mode == "auto"
+    market.open = False
+    market.now -= timedelta(hours=2)
+    result = build()
+    assert result.market_open is False and result.quote_mode == "snapshot"
+    assert result.candidates and result.requested_quote_mode == "auto"
+    body.quote_mode = "fresh"
+    with pytest.raises(HTTPException, match="stale"):
+        build()
+    market.open = True
+    body.quote_mode = "snapshot"
+    assert build().quote_mode == "snapshot"
+    assert market.clock_calls == 2
+
+
+def test_auto_fails_closed_on_clock_failure_and_rejects_stale_chains_when_open():
+    market = Market()
+    body = request(symbol="AAPL", current_price=None)
+
+    def build():
+        return retrieve_comparison(body, market, datetime.now(UTC), monotonic() + 45, 900)
+
+    market.open = None
+    result = build()
+    assert result.market_open is None and result.quote_mode == "fresh"
+    assert any("Market status unavailable" in warning for warning in result.warnings)
+    market.now -= timedelta(hours=2)
+    with pytest.raises(HTTPException, match="Market status is unavailable"):
+        build()
+    market.open = True
+    body.intent.current_price = 100
+    result = build()
+    assert result.quote_mode == "fresh" and not result.candidates
+    assert "Latest snapshot" in result.warnings[0]
+
+
+def test_manual_snapshot_keeps_stale_flags():
     market = Market()
     market.now -= timedelta(hours=2)
     body = request(symbol="TSLA", current_price=None, horizon_days=30)

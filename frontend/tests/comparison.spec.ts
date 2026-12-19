@@ -48,7 +48,7 @@ test("compare defined-risk strategies, change priorities and reopen the saved sn
   await expect(field("available_capital")).toHaveValue("5000");
   await expect(field("max_loss")).toHaveValue("300");
   await expect(field("current_price")).toHaveValue("");
-  await expect(field("quote_mode")).toHaveValue("fresh");
+  await expect(field("quote_mode")).toHaveValue("auto");
   await field("quote_mode").selectOption("snapshot");
   await page.route(
     "**/api/v1/ai/build",
@@ -70,7 +70,7 @@ test("compare defined-risk strategies, change priorities and reopen the saved sn
     "Snapshot request received",
   );
   await page.locator("#ai-demo").click();
-  await expect(field("quote_mode")).toHaveValue("fresh");
+  await expect(field("quote_mode")).toHaveValue("auto");
   await expect(page.locator("#scenario-preview")).toContainText("4.39%");
   await field("target_price").fill("106");
   await field("expected_move_pct").fill("5");
